@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <!-- ป้องกันการซูมบน iPhone และรองรับ Notch / Dynamic Island (viewport-fit=cover) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- ตั้งค่าให้สามารถ Add to Home Screen บน iOS ได้เหมือนแอปจริง -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Neon Stack">
+    <title>Neon Stack - Endless Arcade</title>
+    
+    <!-- ฟอนต์ Google Fonts: Outfit (ตัวเลข/ภาษาอังกฤษ) และ Prompt (ภาษาไทย) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           1. RESET & MOBILE / IPHONE OPTIMIZATION
+           ========================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            /* ป้องกันการเลือกข้อความหรือไฮไลต์สีฟ้าเวลาแตะรัวๆ บน iOS */
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            /* ใช้ 100dvh เพื่อแก้ปัญหาแถบ Address Bar ของ Safari บน iPhone */
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #0b0d17;
+            font-family: 'Outfit', 'Prompt', sans-serif;
+            color: #ffffff;
+            /* ป้องกันการ Double-tap zoom และ Pull-to-refresh */
+            touch-action: manipulation;
+            overscroll-behavior: none;
+        }
+
+        /* =========================================
+           2. CANVAS & GAME CONTAINER
+           ========================================= */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at 50% 20%, #1a1f38 0%, #0b0d17 85%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* =========================================
+           3. HUD & SAFE AREA (รองรับรอยบาก iPhone)
+           ========================================= */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            /* เว้นระยะ Safe Area ด้านบนสำหรับ Dynamic Island / Notch */
+            padding-top: max(20px, env(safe-area-inset-top));
+            padding-left: max(20px, env(safe-area-inset-left));
+            padding-right: max(20px, env(safe-area-inset-right));
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none; /* ให้การแตะทะลุไปที่หน้าจอเกมได้ */
+            z-index: 10;
+        }
+
+        .best-score-badge {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 14px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #ffd166;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ปุ่มเปิด/ปิดเสียง */
+        #sound-btn {
+            pointer-events: auto; /* รับการกดปุ่มได้ */
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #sound-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* คะแนนปัจจุบันตรงกลางด้านบน */
+        #score-display {
+            position: absolute;
+            top: max(75px, calc(env(safe-area-inset-top) + 55px));
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 5;
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #current-score {
+            font-size: 4.5rem;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -2px;
+            background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.65) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 6px 20px rgba(0, 245, 212, 0.25));
+        }
+
+        #combo-text {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #00f5d4;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: all 0.2s ease;
+            text-shadow: 0 0 10px rgba(0, 245, 212, 0.6);
+        }
+
+        #combo-text.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* =========================================
+           4. OVERLAY SCREENS (หน้าเริ่มเกม / จบเกม)
+           ========================================= */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            padding-bottom: max(32px, env(safe-area-inset-bottom));
+            background: rgba(11, 13, 23, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 20;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .title-logo {
+            font-size: 3.2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-align: center;
+            line-height: 1.05;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 50%, #f15bb5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 25px rgba(0, 187, 249, 0.4));
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            color: #a0aec0;
+            text-align: center;
+            margin-bottom: 36px;
+            font-weight: 400;
+        }
+
+        /* การ์ดสรุปผลเมื่อ Game Over */
+        .result-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 28px;
+            padding: 28px 36px;
+            text-align: center;
+            margin-bottom: 32px;
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .result-score {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.1;
+            margin-bottom: 16px;
+        }
+
+        .new-record-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #ff9e00, #ff007f);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+            animation: pulse 1.2s infinite;
+        }
+
+        .result-best {
+            font-size: 1rem;
+            color: #ffd166;
+            font-weight: 600;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ปุ่มหลักขนาดใหญ่ กดง่ายด้วยนิ้วโป้ง */
+        .primary-btn {
+            background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%);
+            color: #0b0d17;
+            font-family: 'Prompt', 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 50px;
+            padding: 18px 48px;
+            width: 100%;
+            max-width: 280px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 245, 212, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .primary-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 15px rgba(0, 245, 212, 0.25);
+        }
+
+        .tap-hint {
+            margin-top: 24px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- พื้นที่วาดกราฟิกเกม -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- แถบข้อมูลด้านบน (HUD) -->
+    <div id="hud">
+        <div class="best-score-badge">
+            <!-- ไอคอนถ้วยรางวัล SVG -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+            </svg>
+            <span id="hud-best">0</span>
+        </div>
+
+        <button id="sound-btn" aria-label="เปิดหรือปิดเสียง">
+            <!-- ไอคอนลำโพงเปิดเสียง -->
+            <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <!-- ไอคอนลำโพงปิดเสียง -->
+            <svg id="icon-sound-off" class="hidden" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+        </button>
+    </div>
+
+    <!-- ตัวเลขคะแนนขนาดใหญ่ขณะเล่น -->
+    <div id="score-display">
+        <div id="current-score">0</div>
+        <div id="combo-text">PERFECT x2</div>
+    </div>
+
+    <!-- หน้าจอเริ่มต้น (Start Screen) -->
+    <div id="start-screen" class="overlay">
+        <div class="title-logo">NEON<br>STACK</div>
+        <p class="subtitle">แตะหน้าจอเพื่อวางบล็อกให้ตรงจังหวะ</p>
+        <button id="start-btn" class="primary-btn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            เริ่มเล่นเลย
+        </button>
+        <div class="tap-hint">เล่นมือเดียวได้เพลินๆ • ไม่มีที่สิ้นสุด</div>
+    </div>
+
+    <!-- หน้าจอจบเกม (Game Over Screen) -->
+    <div id="gameover-screen" class="overlay hidden">
+        <div class="result-card">
+            <div id="new-record-badge" class="new-record-badge" style="display: none;">สถิติใหม่!</div>
+            <div class="result-label">คะแนนของคุณ</div>
+            <div id="final-score" class="result-score">0</div>
+            <div class="result-best">สูงสุด: <span id="final-best">0</span></div>
+        </div>
+        <button id="restart-btn" class="primary-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            เล่นอีกครั้ง
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * NEON STACK TOWER - HTML5 CANVAS ARCADE GAME
+ * ออกแบบมาเพื่อหน้าจอมือถือ iPhone (Retina Display, Touch Events, Web Audio)
+ * ============================================================================
+ */
+
+(function() {
+    // ------------------------------------------------------------------------
+    // 1. ตั้งค่าระบบเสียงสังเคราะห์ (Web Audio API - ไม่ต้องใช้ไฟล์ MP3 ภายนอก)
+    // ------------------------------------------------------------------------
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.enabled = localStorage.getItem('neonStack_sound') !== 'false';
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    this.ctx = new AudioContext();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggle() {
+            this.enabled = !this.enabled;
+            localStorage.setItem('neonStack_sound', this.enabled);
+            if (this.enabled) {
+                this.init();
+                this.playTone(523.25, 'sine', 0.1, 0.15); // เสียง C5 ยืนยันการเปิดเสียง
+            }
+            return this.enabled;
+        }
+
+        playTone(freq, type, duration, volume = 0.2) {
+            if (!this.enabled) return;
+            try {
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+                gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch (e) {
+                // ป้องกันข้อผิดพลาดหากเบราว์เซอร์บล็อกเสียง
+            }
+        }
+
+        // เสียงวางบล็อกปกติ (เสียงโน้ตดนตรีไต่ระดับขึ้นเรื่อยๆ)
+        playPlace(combo) {
+            // สเกล Pentatonic เพื่อความไพเราะเวลาวางต่อเนื่อง
+            const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+            const index = Math.min(combo, notes.length - 1);
+            const freq = notes[index];
+            
+            this.playTone(freq, 'triangle', 0.18, 0.25);
+            if (combo > 0) {
+                // เพิ่มเสียงประสานวิ้งๆ เมื่อวางตรงเป๊ะ (Perfect)
+                setTimeout(() => {
+                    this.playTone(freq * 1.5, 'sine', 0.22, 0.15);
+                }, 40);
+            }
+        }
+
+        // เสียงตัดส่วนเกิน
+        playSlice() {
+            this.playTone(180, 'sawtooth', 0.12, 0.12);
+        }
+
+        // เสียงจบเกม (Game Over)
+        playGameOver() {
+            this.playTone(300, 'sawtooth', 0.2, 0.2);
+            setTimeout(() => this.playTone(240, 'sawtooth', 0.25, 0.2), 140);
+            setTimeout(() => this.playTone(170, 'sawtooth', 0.45, 0.25), 280);
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    // ------------------------------------------------------------------------
+    // 2. อ้างอิง DOM Elements และตั้งค่า Canvas (Retina / High-DPI)
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudBestEl = document.getElementById('hud-best');
+    const currentScoreEl = document.getElementById('current-score');
+    const scoreDisplayEl = document.getElementById('score-display');
+    const comboTextEl = document.getElementById('combo-text');
+
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+
+    const finalScoreEl = document.getElementById('final-score');
+    const finalBestEl = document.getElementById('final-best');
+    const newRecordBadge = document.getElementById('new-record-badge');
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 3); // รองรับจอ Retina ของ iPhone
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // อัปเดตไอคอนเสียงเริ่มต้น
+    function updateSoundIcon() {
+        if (sound.enabled) {
+            iconSoundOn.style.display = 'block';
+            iconSoundOff.style.display = 'none';
+        } else {
+            iconSoundOn.style.display = 'none';
+            iconSoundOff.style.display = 'block';
+        }
+    }
+    updateSoundIcon();
+
+    // ------------------------------------------------------------------------
+    // 3. ตัวแปรและสถานะหลักของเกม (Game State)
+    // ------------------------------------------------------------------------
+    let gameState = 'START'; // 'START', 'PLAYING', 'GAMEOVER'
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('neonStack_best') || '0', 10);
+    let combo = 0;
+
+    hudBestEl.textContent = bestScore;
+
+    // โครงสร้างบล็อกและเอฟเฟกต์
+    let stack = [];         // บล็อกที่วางซ้อนกันแล้ว
+    let activeBlock = null; // บล็อกที่กำลังเลื่อนไปมา
+    let debris = [];        // เศษบล็อกที่ถูกตัดร่วงหล่น
+    let particles = [];     // ประกายไฟนีออนเวลาวาง Perfect
+    let ripples = [];       // คลื่นแสงขยายออกเวลาวาง Perfect
+
+    // การตั้งค่าขนาดและความเร็ว
+    const BLOCK_HEIGHT = 28;
+    const PERFECT_TOLERANCE = 6; // ระยะคลาดเคลื่อนที่ถือว่าวางตรงเป๊ะ (พิกเซล)
+    let baseBlockWidth = 220;
+    let cameraY = 0;
+    let targetCameraY = 0;
+    let hueOffset = 175; // สีเริ่มต้น (โทนเขียวมิ้นต์นีออน)
+    let bgStars = [];
+
+    // สร้างดาว/ละอองแสงพื้นหลัง
+    function initStars() {
+        bgStars = [];
+        for (let i = 0; i < 35; i++) {
+            bgStars.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: Math.random() * 2 + 0.5,
+                alpha: Math.random() * 0.5 + 0.1,
+                speed: Math.random() * 0.2 + 0.05
+            });
+        }
+    }
+    initStars();
+
+    // ฟังก์ชันสร้างสีไล่ระดับตามชั้น
+    function getLayerColor(index, lightness = 55) {
+        const hue = (hueOffset + index * 7) % 360;
+        return `hsl(${hue}, 90%, ${lightness}%)`;
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. ระบบเริ่มเกมใหม่ & ตรรกะการวางบล็อก (Core Gameplay)
+    // ------------------------------------------------------------------------
+    function resetGame() {
+        score = 0;
+        combo = 0;
+        stack = [];
+        debris = [];
+        particles = [];
+        ripples = [];
+        hueOffset = Math.floor(Math.random() * 360);
+
+        currentScoreEl.textContent = '0';
+        comboTextEl.classList.remove('show');
+
+        // ปรับขนาดความกว้างฐานให้เหมาะกับหน้าจอแต่ละรุ่น
+        baseBlockWidth = Math.min(width * 0.62, 260);
+        const startY = height * 0.72;
+
+        // สร้างฐานหอคอย (ชั้นที่ 0)
+        stack.push({
+            x: (width - baseBlockWidth) / 2,
+            y: startY,
+            width: baseBlockWidth,
+            height: BLOCK_HEIGHT,
+            color: getLayerColor(0, 52),
+            glow: getLayerColor(0, 65)
+        });
+
+        cameraY = 0;
+        targetCameraY = 0;
+
+        spawnNextBlock();
+    }
+
+    function spawnNextBlock() {
+        const prevBlock = stack[stack.length - 1];
+        const level = stack.length;
+        const fromLeft = level % 2 === 1;
+
+        // ความเร็วเพิ่มขึ้นเรื่อยๆ อย่างนุ่มนวลตามคะแนน
+        const baseSpeed = Math.max(width * 0.55, 210);
+        const speedIncrease = Math.min(score * 7.5, 360);
+        const speed = (baseSpeed + speedIncrease) * (fromLeft ? 1 : -1);
+
+        const spawnOffset = Math.min(width * 0.45, prevBlock.width + 40);
+        const startX = fromLeft
+            ? prevBlock.x - spawnOffset
+            : prevBlock.x + spawnOffset;
+
+        activeBlock = {
+            x: startX,
+            y: prevBlock.y - BLOCK_HEIGHT,
+            width: prevBlock.width,
+            height: BLOCK_HEIGHT,
+            speed: speed,
+            color: getLayerColor(level, 55),
+            glow: getLayerColor(level, 68)
+        };
+
+        // เลื่อนกล้องขึ้นเมื่อหอคอยสูงเกินครึ่งจอ
+        const idealScreenY = height * 0.58;
+        const currentTopScreenY = activeBlock.y + targetCameraY;
+        if (currentTopScreenY < idealScreenY) {
+            targetCameraY += (idealScreenY - currentTopScreenY);
+        }
+    }
+
+    function placeBlock() {
+        if (gameState !== 'PLAYING' || !activeBlock) return;
+
+        const prevBlock = stack[stack.length - 1];
+        const delta = activeBlock.x - prevBlock.x;
+        const absDelta = Math.abs(delta);
+
+        // กรณีที่ 1: วางพลาดหลุดขอบทั้งหมด -> จบเกม
+        if (absDelta >= prevBlock.width) {
+            debris.push({
+                x: activeBlock.x,
+                y: activeBlock.y,
+                width: activeBlock.width,
+                height: activeBlock.height,
+                vx: delta > 0 ? 60 : -60,
+                vy: -50,
+                rot: 0,
+                vRot: delta > 0 ? 2 : -2,
+                color: activeBlock.color,
+                alpha: 1
+            });
+            activeBlock = null;
+            triggerGameOver();
+            return;
+        }
+
+        // กรณีที่ 2: วางตรงเป๊ะ (PERFECT!)
+        if (absDelta <= PERFECT_TOLERANCE) {
+            activeBlock.x = prevBlock.x;
+            combo++;
+
+            // โบนัสขยายบล็อกกลับคืนเล็กน้อยเมื่อทำคอมโบได้ 4 ครั้งติดขึ้นไป
+            if (combo >= 4 && activeBlock.width < baseBlockWidth) {
+                const grow = Math.min(14, baseBlockWidth - activeBlock.width);
+                activeBlock.width += grow;
+                activeBlock.x -= grow / 2;
+                // ป้องกันไม่ให้ล้นขอบจอ
+                if (activeBlock.x < 16) activeBlock.x = 16;
+                if (activeBlock.x + activeBlock.width > width - 16) {
+                    activeBlock.x = width - 16 - activeBlock.width;
+                }
+            }
+
+            stack.push(activeBlock);
+            sound.playPlace(combo);
+
+            // เอฟเฟกต์คลื่นแสงและประกายไฟ
+            ripples.push({
+                x: activeBlock.x,
+                y: activeBlock.y,
+                width: activeBlock.width,
+                height: activeBlock.height,
+                expand: 0,
+                alpha: 0.9,
+                color: activeBlock.glow
+            });
+            createParticles(activeBlock.x + activeBlock.width / 2, activeBlock.y + BLOCK_HEIGHT / 2, activeBlock.glow, 14);
+
+            // แสดงข้อความคอมโบ
+            comboTextEl.textContent = combo >= 4 ? `PERFECT x${combo} • EXPAND!` : `PERFECT x${combo}`;
+            comboTextEl.classList.add('show');
+        } 
+        // กรณีที่ 3: วางเหลื่อม -> ตัดส่วนที่เกินออก
+        else {
+            combo = 0;
+            comboTextEl.classList.remove('show');
+
+            const overlapWidth = prevBlock.width - absDelta;
+            let sliceX = 0;
+            let sliceWidth = absDelta;
+
+            if (delta > 0) {
+                // ล้นไปทางขวา
+                sliceX = prevBlock.x + prevBlock.width;
+                activeBlock.width = overlapWidth;
+            } else {
+                // ล้นไปทางซ้าย
+                sliceX = activeBlock.x;
+                activeBlock.x = prevBlock.x;
+                activeBlock.width = overlapWidth;
+            }
+
+            // สร้างเศษบล็อกที่ถูกตัดให้ร่วงลง
+            debris.push({
+                x: sliceX,
+                y: activeBlock.y,
+                width: sliceWidth,
+                height: activeBlock.height,
+                vx: delta > 0 ? 90 : -90,
+                vy: -60,
+                rot: 0,
+                vRot: delta > 0 ? 3.2 : -3.2,
+                color: activeBlock.color,
+                alpha: 1
+            });
+
+            stack.push(activeBlock);
+            sound.playPlace(0);
+            sound.playSlice();
+        }
+
+        // อัปเดตคะแนน
+        score++;
+        currentScoreEl.textContent = score;
+        
+        // เอฟเฟกต์เด้งตัวเลขคะแนน
+        scoreDisplayEl.style.transform = 'translateX(-50%) scale(1.15)';
+        setTimeout(() => {
+            scoreDisplayEl.style.transform = 'translateX(-50%) scale(1)';
+        }, 110);
+
+        spawnNextBlock();
+    }
+
+    function createParticles(cx, cy, color, count) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 160 + 50;
+            particles.push({
+                x: cx + (Math.random() - 0.5) * 60,
+                y: cy,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 40,
+                size: Math.random() * 4 + 2,
+                color: color,
+                alpha: 1
+            });
+        }
+    }
+
+    function triggerGameOver() {
+        gameState = 'GAMEOVER';
+        sound.playGameOver();
+
+        let isNewRecord = false;
+        if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('neonStack_best', bestScore);
+            hudBestEl.textContent = bestScore;
+            isNewRecord = true;
+        }
+
+        finalScoreEl.textContent = score;
+        finalBestEl.textContent = bestScore;
+        newRecordBadge.style.display = isNewRecord ? 'inline-block' : 'none';
+
+        setTimeout(() => {
+            gameoverScreen.classList.remove('hidden');
+        }, 420);
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. ลูปอัปเดตและวาดกราฟิก (Game Loop - 60/120 FPS Smooth)
+    // ------------------------------------------------------------------------
+    let lastTime = performance.now();
+
+    function update(dt) {
+        // เลื่อนกล้องอย่างนุ่มนวล (Lerp)
+        cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 8);
+
+        // อัปเดตดาวพื้นหลัง
+        for (let s of bgStars) {
+            s.y += s.speed;
+            if (s.y > height) {
+                s.y = 0;
+                s.x = Math.random() * width;
+            }
+        }
+
+        // อัปเดตบล็อกที่กำลังเคลื่อนที่
+        if (gameState === 'PLAYING' && activeBlock) {
+            activeBlock.x += activeBlock.speed * dt;
+
+            // เด้งกลับเมื่อชนขอบเขตการวิ่ง
+            const minBound = 12;
+            const maxBound = width - activeBlock.width - 12;
+
+            if (activeBlock.x <= minBound) {
+                activeBlock.x = minBound;
+                activeBlock.speed = Math.abs(activeBlock.speed);
+            } else if (activeBlock.x >= maxBound) {
+                activeBlock.x = maxBound;
+                activeBlock.speed = -Math.abs(activeBlock.speed);
+            }
+        }
+
+        // อัปเดตเศษบล็อกที่ถูกตัด
+        for (let i = debris.length - 1; i >= 0; i--) {
+            let d = debris[i];
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.vy += 980 * dt; // แรงโน้มถ่วง
+            d.rot += d.vRot * dt;
+            d.alpha -= dt * 1.1;
+            if (d.alpha <= 0) {
+                debris.splice(i, 1);
+            }
+        }
+
+        // อัปเดตประกายไฟ
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 300 * dt;
+            p.alpha -= dt * 1.6;
+            if (p.alpha <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+
+        // อัปเดตคลื่นแสง Perfect
+        for (let i = ripples.length - 1; i >= 0; i--) {
+            let r = ripples[i];
+            r.expand += dt * 45;
+            r.alpha -= dt * 2.2;
+            if (r.alpha <= 0) {
+                ripples.splice(i, 1);
+            }
+        }
+    }
+
+    // ฟังก์ชันวาดสี่เหลี่ยมขอบมนพร้อมแสงเงา
+    function drawRoundedBlock(x, y, w, h, radius, color, glowColor, isActive = false) {
+        ctx.save();
+        
+        if (isActive || glowColor) {
+            ctx.shadowColor = glowColor || color;
+            ctx.shadowBlur = isActive ? 18 : 10;
+        }
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.fill();
+
+        // ไฮไลต์แสงขอบบนของบล็อกให้ดูมีมิติ 3D เล็กน้อย
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, Math.max(0, w - 4), 5, 3);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. วาดละอองดาวพื้นหลัง
+        for (let s of bgStars) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(0, cameraY);
+
+        // 2. วาดหอคอยที่วางแล้ว (วาดเฉพาะชั้นที่อยู่ในระยะมองเห็นเพื่อความลื่นไหล)
+        for (let i = 0; i < stack.length; i++) {
+            const b = stack[i];
+            if (b.y + cameraY > height + 50) continue; // ข้ามชั้นที่ตกขอบล่างไปแล้ว
+            const isTop = (i === stack.length - 1);
+            drawRoundedBlock(b.x, b.y, b.width, b.height, 7, b.color, isTop ? b.glow : null, isTop);
+        }
+
+        // 3. วาดคลื่นแสง Perfect
+        for (let r of ripples) {
+            ctx.save();
+            ctx.strokeStyle = r.color;
+            ctx.globalAlpha = Math.max(0, r.alpha);
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(
+                r.x - r.expand / 2,
+                r.y - r.expand / 2,
+                r.width + r.expand,
+                r.height + r.expand,
+                10
+            );
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 4. วาดบล็อกที่กำลังเลื่อนอยู่
+        if (activeBlock) {
+            drawRoundedBlock(
+                activeBlock.x,
+                activeBlock.y,
+                activeBlock.width,
+                activeBlock.height,
+                7,
+                activeBlock.color,
+                activeBlock.glow,
+                true
+            );
+        }
+
+        // 5. วาดเศษบล็อกที่ถูกตัดร่วงหล่น
+        for (let d of debris) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, d.alpha);
+            ctx.translate(d.x + d.width / 2, d.y + d.height / 2);
+            ctx.rotate(d.rot);
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.roundRect(-d.width / 2, -d.height / 2, d.width, d.height, 5);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 6. วาดประกายไฟนีออน
+        for (let p of particles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    function gameLoop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05); // จำกัด dt ป้องกันเฟรมกระโดด
+        lastTime = now;
+
+        update(dt);
+        draw();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. การควบคุมแบบ Touch-First สำหรับ iPhone และคีย์บอร์ด
+    // ------------------------------------------------------------------------
+    function handleGameTap(e) {
+        // ไม่ทำงานหากกดโดนปุ่มเสียง
+        if (e.target.closest('#sound-btn')) return;
+
+        if (gameState === 'PLAYING') {
+            if (e.cancelable) e.preventDefault();
+            placeBlock();
+        }
+    }
+
+    // ใช้ pointerdown เพื่อการตอบสนองที่เร็วที่สุดบน iOS Safari (ไม่มีดีเลย์ 300ms)
+    canvas.addEventListener('pointerdown', handleGameTap, { passive: false });
+
+    // ป้องกันการเลื่อนหน้าจอเมื่อลากนิ้วบน iPhone
+    document.addEventListener('touchmove', function(e) {
+        if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    // ปุ่มเริ่มเกม
+    function startGame(e) {
+        if (e) e.stopPropagation();
+        sound.init();
+        sound.playTone(523.25, 'sine', 0.12, 0.2);
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        resetGame();
+        gameState = 'PLAYING';
+    }
+
+    startBtn.addEventListener('pointerdown', startGame);
+    restartBtn.addEventListener('pointerdown', startGame);
+
+    // ปุ่มเปิด/ปิดเสียง
+    soundBtn.addEventListener('pointerdown', function(e) {
+        e.stopPropagation();
+        sound.toggle();
+        updateSoundIcon();
+    });
+
+    // รองรับปุ่ม Spacebar / Enter เผื่อเปิดเล่นบนคอมพิวเตอร์
+    window.addEventListener('keydown', function(e) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            if (gameState === 'START' || gameState === 'GAMEOVER') {
+                startGame();
+            } else if (gameState === 'PLAYING') {
+                placeBlock();
+            }
+        }
+    });
+
+    // เริ่มต้นเกมเมื่อโหลดหน้าเสร็จสมบูรณ์
+    window.onload = function() {
+        resizeCanvas();
+        resetGame();
+        gameState = 'START'; // แสดงหอคอยตัวอย่างด้านหลังหน้า Start
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>
