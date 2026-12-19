@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>เสี่ยงเซียมซี ทำนายดวงชะตา</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Noto Serif Thai -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        serif: ['Noto Serif Thai', 'serif'],
+                    },
+                    colors: {
+                        shrine: {
+                            red: '#8B1D1D',
+                            dark: '#5C1111',
+                            gold: '#D4AF37',
+                            goldLight: '#F3E5AB',
+                            paper: '#FCF8F2',
+                            ink: '#2C2420'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Background & Textures */
+        body {
+            background-color: #2A0A0A;
+            background-image: 
+                radial-gradient(circle at 50% 0%, #5C1111 0%, #2A0A0A 75%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4af37' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            color: #FCF8F2;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Mulberry Paper Texture for Fortune Card */
+        .paper-texture {
+            background-color: #FCF8F2;
+            background-image: 
+                radial-gradient(rgba(139, 29, 29, 0.03) 1px, transparent 0),
+                radial-gradient(rgba(212, 175, 55, 0.05) 1px, transparent 0);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 40px rgba(212, 175, 55, 0.15);
+        }
+
+        /* Double Gold Border Frame */
+        .chinese-border {
+            border: 2px solid #8B1D1D;
+            outline: 2px solid #D4AF37;
+            outline-offset: -6px;
+        }
+
+        /* Shaker Animations */
+        @keyframes shakeCylinder {
+            0% { transform: rotate(0deg) translateY(0); }
+            15% { transform: rotate(-12deg) translateY(-4px); }
+            30% { transform: rotate(10deg) translateY(2px); }
+            45% { transform: rotate(-10deg) translateY(-6px); }
+            60% { transform: rotate(8deg) translateY(0); }
+            75% { transform: rotate(-6deg) translateY(-3px); }
+            90% { transform: rotate(4deg) translateY(1px); }
+            100% { transform: rotate(0deg) translateY(0); }
+        }
+
+        .shaking {
+            animation: shakeCylinder 0.45s infinite ease-in-out;
+        }
+
+        @keyframes stickPop {
+            0% { transform: translateY(30px) scale(0.9); opacity: 0; }
+            60% { transform: translateY(-45px) scale(1.05); opacity: 1; }
+            100% { transform: translateY(-30px) scale(1); opacity: 1; }
+        }
+
+        .stick-pop {
+            animation: stickPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Modal Transitions */
+        .fade-in { animation: fadeIn 0.35s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between font-sans antialiased selection:bg-shrine-gold selection:text-shrine-dark">
+
+    <!-- Header -->
+    <header class="w-full max-w-md px-5 pt-6 pb-2 flex items-center justify-between z-10">
+        <div class="flex items-center space-x-2.5">
+            <div class="w-9 h-9 rounded-full bg-shrine-red border border-shrine-gold flex items-center justify-center shadow-lg">
+                <span class="font-serif text-shrine-gold font-bold text-lg">籤</span>
+            </div>
+            <div>
+                <h1 class="font-serif text-xl font-bold text-shrine-goldLight tracking-wide leading-tight">ศาลเซียมซีมงคล</h1>
+                <p class="text-[11px] text-amber-200/70 tracking-wider">ทำนายดวงชะตา ๒,๕๐๐ รูปแบบ</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <!-- History Button -->
+            <button id="btnHistory" title="ประวัติการเสี่ยง" class="p-2.5 rounded-full bg-shrine-dark/80 border border-shrine-gold/40 text-shrine-goldLight hover:bg-shrine-red transition active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+            <!-- Sound Toggle Button -->
+            <button id="btnSound" title="เปิด/ปิดเสียง" class="p-2.5 rounded-full bg-shrine-dark/80 border border-shrine-gold/40 text-shrine-goldLight hover:bg-shrine-red transition active:scale-95">
+                <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="w-full max-w-md flex-1 flex flex-col items-center justify-center px-5 py-4 relative">
+        
+        <!-- Mode Selector (Daily / Monthly / Yearly) -->
+        <div class="w-full bg-black/30 p-1.5 rounded-2xl border border-shrine-gold/25 flex items-center justify-between mb-6 backdrop-blur-sm">
+            <button data-mode="daily" class="mode-btn flex-1 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 bg-gradient-to-b from-shrine-red to-shrine-dark text-shrine-goldLight shadow border border-shrine-gold/50">
+                รายวัน
+            </button>
+            <button data-mode="monthly" class="mode-btn flex-1 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 text-amber-100/70 hover:text-shrine-goldLight">
+                รายเดือน
+            </button>
+            <button data-mode="yearly" class="mode-btn flex-1 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 text-amber-100/70 hover:text-shrine-goldLight">
+                รายปี
+            </button>
+        </div>
+
+        <!-- Subtle Date / Period Subtitle -->
+        <div id="periodLabel" class="text-xs text-shrine-gold/90 tracking-widest uppercase mb-4 px-3 py-1 rounded-full bg-shrine-dark/60 border border-shrine-gold/20">
+            ดวงประจำวัน...
+        </div>
+
+        <!-- Center Stage: Siamsi Cylinder -->
+        <div class="relative w-64 h-72 flex items-end justify-center my-2 select-none">
+            
+            <!-- Soft Glow behind cylinder -->
+            <div class="absolute bottom-4 w-44 h-44 bg-shrine-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Drawn Stick Animation Element (Hidden initially) -->
+            <div id="drawnStick" class="absolute top-2 z-0 opacity-0 pointer-events-none flex flex-col items-center">
+                <div class="w-7 h-36 bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#B8860B] rounded-t-md shadow-xl border border-amber-900/40 flex flex-col items-center justify-start pt-2">
+                    <div class="w-5 h-7 bg-shrine-red rounded-sm flex items-center justify-center mb-1">
+                        <span class="text-[9px] text-shrine-goldLight font-serif leading-none">吉</span>
+                    </div>
+                    <span id="drawnStickNum" class="text-shrine-dark font-serif font-bold text-xs tracking-tighter [writing-mode:vertical-rl]">
+                        ๑๒๓
+                    </span>
+                </div>
+            </div>
+
+            <!-- SVG Siamsi Cylinder (Clickable) -->
+            <div id="cylinderWrapper" class="relative z-10 cursor-pointer transform transition-transform active:scale-95" role="button" aria-label="เขย่ากระบอกเซียมซี">
+                <svg width="160" height="210" viewBox="0 0 160 210" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-2xl">
+                    <!-- Sticks Inside -->
+                    <g id="innerSticks">
+                        <rect x="42" y="18" width="10" height="90" rx="2" transform="rotate(-14 42 18)" fill="#E3C170" stroke="#8B5A2B" stroke-width="1"/>
+                        <rect x="56" y="10" width="10" height="90" rx="2" transform="rotate(-7 56 10)" fill="#F0D38C" stroke="#8B5A2B" stroke-width="1"/>
+                        <rect x="74" y="6" width="11" height="95" rx="2" fill="#E8C97A" stroke="#8B5A2B" stroke-width="1"/>
+                        <rect x="92" y="12" width="10" height="90" rx="2" transform="rotate(6 92 12)" fill="#D9B45A" stroke="#8B5A2B" stroke-width="1"/>
+                        <rect x="108" y="22" width="10" height="90" rx="2" transform="rotate(14 108 22)" fill="#F0D38C" stroke="#8B5A2B" stroke-width="1"/>
+                        <!-- Red Tips on Sticks -->
+                        <rect x="43" y="20" width="8" height="12" rx="1" transform="rotate(-14 42 18)" fill="#A82020"/>
+                        <rect x="57" y="12" width="8" height="12" rx="1" transform="rotate(-7 56 10)" fill="#A82020"/>
+                        <rect x="75.5" y="8" width="8" height="12" rx="1" fill="#A82020"/>
+                        <rect x="93" y="14" width="8" height="12" rx="1" transform="rotate(6 92 12)" fill="#A82020"/>
+                        <rect x="109" y="24" width="8" height="12" rx="1" transform="rotate(14 108 22)" fill="#A82020"/>
+                    </g>
+
+                    <!-- Cylinder Rim (Back) -->
+                    <ellipse cx="80" cy="70" rx="48" ry="12" fill="#3D0909"/>
+
+                    <!-- Cylinder Body -->
+                    <path d="M32 70 L38 188 C38 197 56 204 80 204 C104 204 122 197 122 188 L128 70 Z" fill="url(#cylinderGrad)" stroke="#D4AF37" stroke-width="2"/>
+
+                    <!-- Decorative Gold Bands -->
+                    <path d="M33 88 Q80 100 127 88" stroke="#D4AF37" stroke-width="3" fill="none"/>
+                    <path d="M37 170 Q80 182 123 170" stroke="#D4AF37" stroke-width="3" fill="none"/>
+
+                    <!-- Center Medallion -->
+                    <circle cx="80" cy="132" r="24" fill="#5C1111" stroke="#D4AF37" stroke-width="2.5"/>
+                    <circle cx="80" cy="132" r="19" fill="none" stroke="#F3E5AB" stroke-width="0.8" stroke-dasharray="3 2"/>
+                    <text x="80" y="140" text-anchor="middle" fill="#F3E5AB" font-family="Noto Serif Thai, serif" font-size="22" font-weight="bold">籤</text>
+
+                    <!-- Cylinder Rim (Front Lip) -->
+                    <path d="M32 70 C32 78 53 84 80 84 C107 84 128 78 128 70" stroke="#F3E5AB" stroke-width="3" fill="none"/>
+
+                    <defs>
+                        <linearGradient id="cylinderGrad" x1="32" y1="70" x2="128" y2="70" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#5C1111"/>
+                            <stop offset="30%" stop-color="#9A1F1F"/>
+                            <stop offset="70%" stop-color="#801818"/>
+                            <stop offset="100%" stop-color="#4A0D0D"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Instruction Text -->
+        <p id="statusText" class="text-sm text-amber-100/80 text-center mb-5 h-5 font-light">
+            ตั้งจิตอธิษฐาน แล้วกดปุ่มเพื่อเขย่าเซียมซี
+        </p>
+
+        <!-- Primary Action Button -->
+        <button id="btnShake" class="w-full max-w-[260px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#C59B27] via-[#E5C158] to-[#C59B27] text-shrine-dark font-semibold text-base shadow-[0_6px_25px_rgba(212,175,55,0.4)] hover:brightness-110 active:scale-95 transition-all duration-200 flex items-center justify-center space-x-2 border border-amber-100/60">
+            <span>เขย่าเสี่ยงเซียมซี</span>
+        </button>
+
+        <!-- Motion Permission Button (Shown only on iOS 13+ when supported) -->
+        <button id="btnMotion" class="hidden mt-3 text-xs text-shrine-gold/80 underline underline-offset-4 hover:text-shrine-goldLight">
+            เปิดใช้การเขย่ามือถือจริง (iPhone)
+        </button>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-md px-5 pb-6 pt-2 text-center">
+        <p class="text-[11px] text-amber-200/40">
+            คำทำนายเพื่อความสิริมงคลและกำลังใจในการดำเนินชีวิต
+        </p>
+    </footer>
+
+    <!-- ==================== MODAL: FORTUNE PAPER RESULT ==================== -->
+    <div id="fortuneModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md max-h-[92vh] overflow-y-auto no-scrollbar rounded-xl paper-texture chinese-border text-shrine-ink relative fade-in p-5 sm:p-6">
+            
+            <!-- Close Button -->
+            <button id="btnCloseModal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-shrine-red/10 text-shrine-red flex items-center justify-center hover:bg-shrine-red hover:text-white transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Paper Header -->
+            <div class="text-center border-b border-shrine-gold/40 pb-4 mb-4">
+                <div class="inline-block px-3 py-0.5 rounded-full bg-shrine-red/10 text-shrine-red text-xs font-medium mb-1.5" id="resModeBadge">
+                    ดวงรายวัน
+                </div>
+                <h2 class="font-serif text-3xl font-bold text-shrine-red tracking-wide">
+                    ใบที่ <span id="resNumber">128</span>
+                </h2>
+                <div class="mt-2 inline-flex items-center space-x-1.5 px-3 py-1 rounded-md border" id="resLevelBadge">
+                    <span class="w-2 h-2 rounded-full bg-current"></span>
+                    <span id="resLevelText" class="text-sm font-semibold">ดีมาก</span>
+                </div>
+            </div>
+
+            <!-- Poem Section (4 lines) -->
+            <div class="bg-amber-900/5 rounded-lg p-4 mb-5 border border-shrine-gold/25 text-center relative">
+                <span class="absolute top-1 left-2 text-2xl font-serif text-shrine-gold/40">“</span>
+                <div id="resPoem" class="font-serif text-[15px] leading-relaxed text-shrine-dark space-y-1">
+                    <!-- Dynamic Poem -->
+                </div>
+                <span class="absolute bottom-[-8px] right-2 text-2xl font-serif text-shrine-gold/40">”</span>
+            </div>
+
+            <!-- Detailed Categories -->
+            <div class="space-y-3 mb-5 text-sm">
+                <div class="p-3 rounded-lg bg-white/70 border border-amber-900/10">
+                    <h3 class="font-semibold text-shrine-red flex items-center space-x-1.5 mb-1">
+                        <span>💼</span><span>การงาน / การเรียน</span>
+                    </h3>
+                    <p id="resWork" class="text-stone-700 leading-relaxed font-light"></p>
+                </div>
+                <div class="p-3 rounded-lg bg-white/70 border border-amber-900/10">
+                    <h3 class="font-semibold text-shrine-red flex items-center space-x-1.5 mb-1">
+                        <span>💰</span><span>การเงิน / โชคลาภ</span>
+                    </h3>
+                    <p id="resFinance" class="text-stone-700 leading-relaxed font-light"></p>
+                </div>
+                <div class="p-3 rounded-lg bg-white/70 border border-amber-900/10">
+                    <h3 class="font-semibold text-shrine-red flex items-center space-x-1.5 mb-1">
+                        <span>❤️</span><span>ความรัก / ความสัมพันธ์</span>
+                    </h3>
+                    <p id="resLove" class="text-stone-700 leading-relaxed font-light"></p>
+                </div>
+                <div class="p-3 rounded-lg bg-white/70 border border-amber-900/10">
+                    <h3 class="font-semibold text-shrine-red flex items-center space-x-1.5 mb-1">
+                        <span>🌿</span><span>สุขภาพ</span>
+                    </h3>
+                    <p id="resHealth" class="text-stone-700 leading-relaxed font-light"></p>
+                </div>
+            </div>
+
+            <!-- Lucky Tips Grid -->
+            <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+                <div class="p-2 rounded-lg bg-shrine-red/5 border border-shrine-gold/30">
+                    <div class="text-[10px] text-stone-500">สีมงคล</div>
+                    <div id="resColor" class="text-xs font-semibold text-shrine-dark mt-0.5">-</div>
+                </div>
+                <div class="p-2 rounded-lg bg-shrine-red/5 border border-shrine-gold/30">
+                    <div class="text-[10px] text-stone-500">เลขนำโชค</div>
+                    <div id="resLuckyNum" class="text-xs font-semibold text-shrine-red mt-0.5">-</div>
+                </div>
+                <div class="p-2 rounded-lg bg-shrine-red/5 border border-shrine-gold/30">
+                    <div class="text-[10px] text-stone-500">ทิศมงคล</div>
+                    <div id="resDirection" class="text-xs font-semibold text-shrine-dark mt-0.5">-</div>
+                </div>
+            </div>
+
+            <!-- Enhancement Advice -->
+            <div class="p-3 rounded-lg bg-amber-100/50 border border-shrine-gold/40 text-xs text-stone-700 mb-5 flex items-start space-x-2">
+                <span class="text-base leading-none">✨</span>
+                <div>
+                    <span class="font-semibold text-shrine-dark">เคล็ดลับเสริมดวง: </span>
+                    <span id="resTip"></span>
+                </div>
+            </div>
+
+            <!-- Action Buttons inside Modal -->
+            <div class="flex space-x-2.5">
+                <button id="btnCopy" class="flex-1 py-2.5 px-3 rounded-xl bg-shrine-red text-shrine-goldLight text-sm font-medium hover:bg-shrine-dark active:scale-95 transition flex items-center justify-center space-x-1.5 shadow">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>คัดลอกแชร์</span>
+                </button>
+                <button id="btnDrawAgain" class="flex-1 py-2.5 px-3 rounded-xl border-2 border-shrine-red text-shrine-red text-sm font-medium hover:bg-shrine-red/5 active:scale-95 transition">
+                    เสี่ยงอีกครั้ง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: HISTORY ==================== -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md max-h-[80vh] flex flex-col rounded-xl bg-[#2A0A0A] border border-shrine-gold/50 text-shrine-paper shadow-2xl fade-in">
+            <div class="p-4 border-b border-shrine-gold/25 flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold text-shrine-goldLight">ประวัติการเสี่ยงเซียมซีล่าสุด</h3>
+                <button id="btnCloseHistory" class="text-amber-200/70 hover:text-white p-1">✕</button>
+            </div>
+            <div id="historyList" class="p-4 overflow-y-auto space-y-2.5 flex-1 no-scrollbar">
+                <!-- Populated by JS -->
+            </div>
+            <div class="p-3 border-t border-shrine-gold/20 flex justify-between items-center">
+                <button id="btnClearHistory" class="text-xs text-red-400 hover:text-red-300 px-2 py-1">ล้างประวัติ</button>
+                <span class="text-[11px] text-amber-200/50">เก็บสูงสุด 15 รายการ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (No alert()) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-shrine-dark border border-shrine-gold text-shrine-goldLight text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4">
+        คัดลอกคำทำนายเรียบร้อยแล้ว
+    </div>
+
+    <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+    <script>
+        /* =================================================================
+         * 1. MODULAR FORTUNE ENGINE (Combinatorial 2,500+ Unique Patterns)
+         * ================================================================= */
+        const FORTUNE_BANK = {
+            levels: [
+                { name: "ดีเยี่ยม / มหาโชค", weight: 15, badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-300", key: "best" },
+                { name: "ดีมาก", weight: 25, badgeClass: "bg-amber-50 text-amber-700 border-amber-300", key: "great" },
+                { name: "ดี", weight: 30, badgeClass: "bg-sky-50 text-sky-700 border-sky-300", key: "good" },
+                { name: "ปานกลาง", weight: 20, badgeClass: "bg-stone-100 text-stone-700 border-stone-300", key: "mid" },
+                { name: "ควรระวัง", weight: 10, badgeClass: "bg-rose-50 text-rose-700 border-rose-300", key: "care" }
+            ],
+            // Rhyming Poem Pairs (4-line poems built from cohesive pairs)
+            poems: {
+                best: [
+                    ["เมฆหมอกคลายหายลับกลับสดใส", "แสงสุรีย์ส่องทางสร้างสุขสันต์", "สิ่งที่หวังตั้งใจได้ครบครัน", "โชคลาภพลันไหลมาดั่งสายธาร"],
+                    ["มังกรทองผงาดฟ้าสง่างาม", "ชื่อเสียงนามเลื่องลือทุกถิ่นฐาน", "อุปสรรคใดใดไม่ระราน", "ความสุขศานต์เปี่ยมล้นทั่วเรือนกาย"],
+                    ["บุปผาผลิบานสะพรั่งรับลมหนาว", "ดุจดวงดาวพราวแสงไม่จางหาย", "การงานคล่องเงินทองกองมากมาย", "สมดังหมายทุกสิ่งมิคลางแคลง"],
+                    ["สายน้ำเย็นไหลรินสู่ถิ่นกว้าง", "เปิดหนทางรุ่งโรจน์อันกล้าแกร่ง", "มีผู้ใหญ่เมตตาคอยชี้แจง", "มิสิ้นแรงก้าวหน้าสถาพร"],
+                    ["ได้จังหวะมงคลอันประเสริฐ", "ดวงชะตาบรรเจิดดั่งอัปสร", "ทรัพย์สินเพิ่มพูนพ้นทุกข์ร้อน", "เกียรติขจรทั่วแคว้นแดนไกลตา"]
+                ],
+                great: [
+                    ["ดั่งเรือใบแล่นลมสู่ฝั่งฝัน", "แม้คลื่นสั่นเบาเบาก็ผ่านได้", "ความพยายามนำพาสู่ชัย", "เรื่องคาใจจะคลี่คลายในไม่นาน"],
+                    ["แสงจันทร์นวลส่องทางกลางราตรี", "มิตรไมตรีเกื้อกูลงานประสาน", "ลงมือทำสิ่งใดได้ชื่นบาน", "ผลของงานงอกงามตามตั้งใจ"],
+                    ["ฝนโปรยปรายชุ่มฉ่ำบนพื้นดิน", "ความถวิลหาจะเริ่มเห็นผลใหม่", "เงินทองหมุนเวียนคล่องดั่งสายใย", "สบายใจได้ลาภจากความเพียร"],
+                    ["ก้าวทีละก้าวอย่างมั่นคง", "จิตจำนงแน่วแน่ไม่แปรเปลี่ยน", "ศัตรูแพ้พ่ายไปไม่วนเวียน", "ดั่งแสงเทียนส่องสว่างกลางหทัย"],
+                    ["ความดีที่สั่งสมมาเนิ่นนาน", "เริ่มผลิดอกออกบานให้สดใส", "ข่าวดีจะเดินทางมาจากไกล", "จงเตรียมใจรับขวัญอันมงคล"]
+                ],
+                good: [
+                    ["ทางข้างหน้าเรียบง่ายและราบรื่น", "อาจมีคลื่นเล็กน้อยคอยเตือนจิต", "ใช้สติไตร่ตรองก่อนจะคิด", "ชีวิตจะพบพานความพอดี"],
+                    ["ต้นไม้ใหญ่หยั่งรากลงพื้นดิน", "ต้องหมั่นรดวารินให้สุขศรี", "เรื่องการงานค่อยเป็นค่อยไปดี", "ในไม่ช้าจะมีผู้ช่วยงาน"],
+                    ["ลมพัดผ่านยอดไม้ให้ไหวเอน", "ความลำเค็ญผ่านพ้นในวันวาน", "รักษาใจให้สงบและเบิกบาน", "จะพบพานสิ่งดีที่รอคอย"],
+                    ["เหมือนนกน้อยบินล่องในเวหา", "ต้องรู้จังหวะลมพามิท้อถอย", "เรื่องเงินทองเก็บออมไว้ทีละน้อย", "จะไม่ด้อยกว่าใครในภายหน้า"],
+                    ["ความเรียบง่ายคือเกราะป้องกันภัย", "อยู่อย่างรู้พอใจในชะตา", "คนรอบข้างเอ็นดูและเมตตา", "ก้าวเดินหน้าต่อไปอย่างมั่นใจ"]
+                ],
+                mid: [
+                    ["น้ำขึ้นลงย่อมมีตามเวลา", "ดวงชะตาก็เปลี่ยนไปไม่คงที่", "อย่าเพิ่งรีบตัดสินในวันนี้", "รอจังหวะที่ดีค่อยลงมือ"],
+                    ["ทางสองแพร่งอยู่ตรงหน้าให้เลือกเดิน", "อย่ามัวเพลินหลงคำคนเขาลือ", "จงยึดมั่นความจริงที่ยึดถือ", "ความซื่อสัตย์คือเกราะคุ้มครองตน"],
+                    ["เมฆก้อนน้อยลอยบังดวงตะวัน", "ไม่นานพลันเคลื่อนผ่านไม่สับสน", "อดทนรอเวลาสักนิดคน", "จะหลุดพ้นความลังเลในจิตใจ"],
+                    ["เหมือนเดินขึ้นบันไดที่สูงชัน", "พักหายใจสักวันก็เดินไหว", "อย่าแบกรับภาระเกินกำลังใจ", "ค่อยแก้ไขทีละเรื่องจะลงตัว"],
+                    ["ได้มาครึ่งเสียไปครึ่งอย่าเสียดาย", "มองเป้าหมายระยะยาวไม่หวาดกลัว", "รักษาสมดุลไว้ให้รอบตัว", "ไม่เมามัวในลาภอันฉาบฉวย"]
+                ],
+                care: [
+                    ["ยามพายุพัดแรงให้หลบฝน", "อย่าดิ้นรนฝืนคลื่นจะเจ็บตัว", "เก็บออมแรงรักษาใจไม่หวาดกลัว", "ผ่านความมัวฟ้าใหม่จะส่องมา"],
+                    ["วาจาเป็นอาวุธคมยิ่งนัก", "ก่อนเอ่ยปากควรคิดให้หนักหนา", "เลี่ยงขัดแย้งกับคนในชะตา", "ความนิ่งสงบพาให้รอดพ้นภัย"],
+                    ["ทางลื่นล้มต้องเดินอย่างระวัง", "อย่าประมาทกับสิ่งที่ไว้ใจ", "ตรวจทานงานและเอกสารให้ไว", "รอบคอบไว้จะปลอดภัยทุกประการ"],
+                    ["ทรัพย์สินอาจรั่วไหลได้โดยง่าย", "งดเสี่ยงโชคมากมายในวันวาน", "ดูแลสุขภาพกายใจให้เบิกบาน", "อธิษฐานทำบุญช่วยผ่อนคลาย"],
+                    ["จงถือศีลและตั้งมั่นในความดี", "ช่วงเวลานี้ทดสอบความอดทน", "แม้วันนี้มืดมนสักนิดคน", "พรุ่งนี้ผลแห่งบุญจะหนุนนำ"]
+                ]
+            },
+            work: {
+                best: [
+                    "การงานก้าวกระโดดมีเกณฑ์ได้เลื่อนขั้นหรือรับโปรเจกต์สำคัญ",
+                    "ผู้ใหญ่เห็นความสามารถและพร้อมผลักดันอย่างเต็มที่",
+                    "การเรียนและการสอบจะประสบผลสำเร็จอย่างงดงามเกินคาด",
+                    "หากกำลังมองหางานใหม่หรือเริ่มต้นธุรกิจ จะพบจังหวะทอง"
+                ],
+                great: [
+                    "งานที่คั่งค้างจะได้รับการสะสางจนเสร็จลุล่วงด้วยดี",
+                    "เพื่อนร่วมงานให้ความร่วมมือเป็นอย่างดี บรรยากาศทำงานราบรื่น",
+                    "ไอเดียใหม่ๆ ที่เสนอจะได้รับการยอมรับและต่อยอดได้จริง",
+                    "มีเกณฑ์ได้เรียนรู้ทักษะใหม่ที่จะเป็นประโยชน์ต่ออนาคต"
+                ],
+                good: [
+                    "ดำเนินไปได้ตามแผนที่วางไว้ ไม่มีอุปสรรคใหญ่ให้กังวล",
+                    "ค่อยเป็นค่อยไป อย่าเร่งรีบจนเกินไปจะทำให้ผลงานประณีตขึ้น",
+                    "การประสานงานต้องใช้ความใจเย็นแล้วทุกอย่างจะลงตัว",
+                    "เหมาะแก่การวางแผนระยะยาวและจัดระเบียบงานให้เป็นระบบ"
+                ],
+                mid: [
+                    "อาจมีเรื่องจุกจิกกวนใจบ้างเล็กน้อย แต่สามารถแก้ไขได้ด้วยสติ",
+                    "ควรระวังความเข้าใจผิดในการสื่อสารกับเพื่อนร่วมงาน",
+                    "ยังไม่เหมาะแก่การเปลี่ยนแปลงงานกะทันหัน ควรรอดูจังหวะ",
+                    "ต้องพึ่งพาตนเองเป็นหลัก อย่าเพิ่งคาดหวังความช่วยเหลือจากผู้อื่นมากนัก"
+                ],
+                care: [
+                    "ควรตรวจทานเอกสารหรือข้อตกลงให้ละเอียดก่อนลงนาม",
+                    "ระวังคำพูดที่อาจทำให้เกิดความขัดแย้งในที่ทำงาน",
+                    "หลีกเลี่ยงการรับงานล้นมือจนทำให้สุขภาพและคุณภาพงานเสีย",
+                    "อดทนต่อแรงกดดันสักระยะ แล้วสถานการณ์จะค่อยๆ ดีขึ้น"
+                ]
+            },
+            finance: {
+                best: [
+                    "มีโชคลาภลอยหรือรายได้เสริมเข้ามาอย่างไม่คาดคิด",
+                    "การเงินคล่องตัวมาก สามารถเก็บออมและลงทุนได้อย่างมั่นใจ",
+                    "ลูกหนี้หรือเงินที่รอคอยมีเกณฑ์จะได้รับคืนในเร็ววัน",
+                    "หยิบจับอะไรก็เป็นเงินเป็นทอง ค้าขายกำไรงาม"
+                ],
+                great: [
+                    "รายรับเข้ามาอย่างสม่ำเสมอ เพียงพอต่อการใช้จ่ายและเหลือเก็บ",
+                    "มีโอกาสได้ผลตอบแทนที่ดีจากการลงแรงในช่วงที่ผ่านมา",
+                    "การเจรจาเรื่องผลประโยชน์จะลงเอยด้วยความพึงพอใจทั้งสองฝ่าย",
+                    "สภาพคล่องทางการเงินอยู่ในเกณฑ์ดีมาก"
+                ],
+                good: [
+                    "การเงินทรงตัวดี ควรวางแผนการใช้จ่ายล่วงหน้าให้รัดกุม",
+                    "ยังพอมีโชคเล็กๆ น้อยๆ พอให้ชื่นใจ แต่ไม่ควรเสี่ยงมากนัก",
+                    "เหมาะกับการออมเงินหรือลดรายจ่ายที่ไม่จำเป็นลง",
+                    "ไม่มีเรื่องให้เสียทรัพย์ก้อนใหญ่โดยไม่จำเป็น"
+                ],
+                mid: [
+                    "เงินเข้ามือซ้ายออกมือขวา ควรทำบัญชีรายรับรายจ่ายให้ชัดเจน",
+                    "งดการให้ผู้อื่นหยิบยืมเงินในช่วงนี้เพราะอาจได้คืนช้า",
+                    "อาจมีรายจ่ายเกี่ยวกับการซ่อมแซมหรือของใช้ในบ้าน",
+                    "ประหยัดไว้ก่อนจะทำให้รู้สึกอุ่นใจมากขึ้น"
+                ],
+                care: [
+                    "ควรงดการเสี่ยงโชคหรือการลงทุนที่มีความเสี่ยงสูง",
+                    "ระวังของมีค่าสูญหายหรือการใช้จ่ายตามอารมณ์",
+                    "ตรวจสอบสลิปและบิลค่าใช้จ่ายให้ถี่ถ้วนก่อนโอนเงิน",
+                    "หลีกเลี่ยงการค้ำประกันให้ผู้อื่นในระยะนี้"
+                ]
+            },
+            love: {
+                best: [
+                    "คนโสดมีเกณฑ์ได้พบรักแท้หรือคนถูกใจที่มีทัศนคติตรงกัน",
+                    "คนมีคู่ความรักหวานชื่น เข้าใจกันมากขึ้น และอาจมีข่าวดี",
+                    "เสน่ห์แรงเป็นพิเศษ มีแต่คนอยากเข้ามาทำความรู้จักและพูดคุย",
+                    "ความสัมพันธ์ในครอบครัวอบอุ่นและเต็มไปด้วยรอยยิ้ม"
+                ],
+                great: [
+                    "คนโสดเริ่มมีคนเข้ามาสานสัมพันธ์ ทำให้หัวใจกระชุ่มกระชวย",
+                    "คนมีคู่คอยเป็นกำลังใจและสนับสนุนกันในทุกเรื่องอย่างดี",
+                    "มิตรภาพเก่าๆ อาจกลับมาสานต่อเป็นความสัมพันธ์ที่ดีขึ้น",
+                    "การเปิดใจพูดคุยกันจะยิ่งทำให้ความเข้าใจแน่นแฟ้น"
+                ],
+                good: [
+                    "ความรักเรียบง่ายแต่สบายใจ อยู่ด้วยกันได้โดยไม่อึดอัด",
+                    "คนโสดมีความสุขกับอิสระของตนเองและเพื่อนฝูง",
+                    "ควรหมั่นเติมความใส่ใจเล็กๆ น้อยๆ ให้คนข้างกาย",
+                    "ความสัมพันธ์พัฒนาไปอย่างช้าๆ แต่มั่นคง"
+                ],
+                mid: [
+                    "อาจมีเรื่องงอนกันบ้างเล็กน้อย แต่ไม่นานก็จะปรับความเข้าใจกันได้",
+                    "คนโสดยังไม่ควรรีบร้อนตกลงปลงใจ ควรใช้เวลาศึกษากันให้ดี",
+                    "ควรให้พื้นที่ส่วนตัวแก่กันและกันบ้างเพื่อลดความอึดอัด",
+                    "ระวังความคาดหวังที่มากเกินไปจะทำให้เกิดความน้อยใจ"
+                ],
+                care: [
+                    "หลีกเลี่ยงการขุดคุ้ยเรื่องในอดีตมาเป็นประเด็นทะเลาะ",
+                    "ใจเย็นๆ และรับฟังเหตุผลของอีกฝ่ายให้มากขึ้น",
+                    "คนโสดควรระวังคนที่เข้ามาแบบไม่จริงใจหรือมีพันธะแล้ว",
+                    "ช่วงนี้ควรพักเรื่องหัวใจแล้วหันมาดูแลความรู้สึกตัวเองก่อน"
+                ]
+            },
+            health: {
+                best: [
+                    "สุขภาพแข็งแรงสมบูรณ์ทั้งกายและใจ พลังงานเต็มเปี่ยม",
+                    "โรคภัยไข้เจ็บที่เคยกังวลจะค่อยๆ ฟื้นตัวดีขึ้นอย่างเห็นได้ชัด"
+                ],
+                great: [
+                    "ร่างกายสดชื่นกระปรี้กระเปร่า เหมาะกับการเริ่มออกกำลังกายใหม่ๆ",
+                    "นอนหลับสบายและมีสมาธิดีขึ้นกว่าช่วงที่ผ่านมา"
+                ],
+                good: [
+                    "สุขภาพโดยรวมปกติ ควรดื่มน้ำให้เพียงพอและพักผ่อนให้เป็นเวลา",
+                    "ระวังเรื่องอาการปวดเมื่อยกล้ามเนื้อจากการนั่งทำงานนานๆ"
+                ],
+                mid: [
+                    "อาจมีอาการอ่อนเพลียหรือพักผ่อนไม่เพียงพอ ควรหาเวลางีบหรือเข้านอนเร็วขึ้น",
+                    "ระวังการทานอาหารไม่ตรงเวลาหรืออาหารรสจัดเกินไป"
+                ],
+                care: [
+                    "ควรระวังเรื่องอุบัติเหตุเล็กน้อยจากการเดินทางหรือความรีบร้อน",
+                    "หากมีอาการป่วยเรื้อรังควรหมั่นตรวจเช็กสุขภาพและปรึกษาแพทย์"
+                ]
+            },
+            colors: ["สีแดงมงคล", "สีทอง", "สีเขียวมรกต", "สีน้ำเงินคราม", "สีขาวมุก", "สีส้มอำพัน", "สีม่วงอ่อน", "สีชมพูกลีบบัว", "สีเหลืองนวล", "สีฟ้าเทอร์ควอยซ์"],
+            directions: ["ทิศเหนือ", "ทิศตะวันออกเฉียงเหนือ", "ทิศตะวันออก", "ทิศตะวันออกเฉียงใต้", "ทิศใต้", "ทิศตะวันตกเฉียงใต้", "ทิศตะวันตก", "ทิศตะวันตกเฉียงเหนือ"],
+            tips: [
+                "สวดมนต์แผ่เมตตาให้ตนเองและเจ้ากรรมนายเวรในตอนเช้า",
+                "ทำบุญบริจาคทานหรือหยอดตู้บริจาคตามกำลังศรัทธา",
+                "จัดโต๊ะทำงานหรือห้องนอนให้สะอาดเรียบร้อยเพื่อรับพลังงานดีๆ",
+                "พูดจาไพเราะและยิ้มแย้มให้กับคนรอบข้างเพื่อดึงดูดมิตรไมตรี",
+                "ดื่มน้ำสะอาดในตอนเช้าหลังตื่นนอนเพื่อกระตุ้นความสดชื่น",
+                "กรวดน้ำอุทิศส่วนกุศลหรือระลึกถึงพระคุณบิดามารดา",
+                "ปลูกต้นไม้มงคลขนาดเล็กไว้ใกล้ตัวเพื่อเพิ่มความร่มเย็น",
+                "งดเว้นการบ่นหรือคิดลบเป็นเวลาหนึ่งวันเต็มเพื่อเปิดรับโชค",
+                "แบ่งปันขนมหรือน้ำดื่มให้เพื่อนร่วมงานหรือคนใกล้ชิด",
+                "สวมใส่เครื่องประดับสีทองหรือสีเงินชิ้นเล็กๆ เพื่อเสริมราศี"
+            ]
+        };
+
+        // Deterministic PRNG (Mulberry32) so same stick number + mode + date gives consistent result
+        function mulberry32(seed) {
+            return function() {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function hashString(str) {
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function generateFortune(stickNumber, mode) {
+            const now = new Date();
+            let dateKey = "";
+            if (mode === 'daily') {
+                dateKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+            } else if (mode === 'monthly') {
+                dateKey = `${now.getFullYear()}-${now.getMonth()+1}`;
+            } else {
+                dateKey = `${now.getFullYear()}`;
+            }
+
+            const seed = hashString(`SIAMSI-${stickNumber}-${mode}-${dateKey}`);
+            const rand = mulberry32(seed);
+
+            // Pick Level by weight
+            const r = rand() * 100;
+            let acc = 0;
+            let chosenLevel = FORTUNE_BANK.levels[0];
+            for (const lvl of FORTUNE_BANK.levels) {
+                acc += lvl.weight;
+                if (r <= acc) {
+                    chosenLevel = lvl;
+                    break;
+                }
+            }
+
+            const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+            const k = chosenLevel.key;
+
+            // Lucky Numbers (2 digits + 1 digit)
+            const n1 = Math.floor(rand() * 90 + 10);
+            const n2 = Math.floor(rand() * 9 + 1);
+
+            return {
+                number: stickNumber,
+                mode: mode,
+                modeLabel: mode === 'daily' ? 'ดวงรายวัน' : (mode === 'monthly' ? 'ดวงรายเดือน' : 'ดวงรายปี'),
+                dateText: formatThaiDate(now, mode),
+                level: chosenLevel,
+                poem: pick(FORTUNE_BANK.poems[k]),
+                work: pick(FORTUNE_BANK.work[k]),
+                finance: pick(FORTUNE_BANK.finance[k]),
+                love: pick(FORTUNE_BANK.love[k]),
+                health: pick(FORTUNE_BANK.health[k]),
+                color: pick(FORTUNE_BANK.colors),
+                direction: pick(FORTUNE_BANK.directions),
+                luckyNum: `${n1}, ${n2}`,
+                tip: pick(FORTUNE_BANK.tips),
+                timestamp: now.toISOString()
+            };
+        }
+
+        function formatThaiDate(date, mode) {
+            const months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+            const thYear = date.getFullYear() + 543;
+            if (mode === 'daily') return `ประจำวันที่ ${date.getDate()} ${months[date.getMonth()]} ${thYear}`;
+            if (mode === 'monthly') return `ประจำเดือน ${months[date.getMonth()]} ${thYear}`;
+            return `ประจำปี พ.ศ. ${thYear}`;
+        }
+
+        function toThaiDigits(num) {
+            const digits = ['๐','๑','๒','๓','๔','๕','๖','๗','๘','๙'];
+            return String(num).replace(/\d/g, d => digits[d]);
+        }
+
+        /* =================================================================
+         * 2. WEB AUDIO API (Wooden Bamboo Clack Sound Effect)
+         * ================================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playWoodClack() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                // Randomize pitch slightly for realistic bamboo sticks rattling
+                const baseFreq = 380 + Math.random() * 240;
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.4, now + 0.045);
+
+                filter.type = 'bandpass';
+                filter.frequency.value = baseFreq * 1.4;
+                filter.Q.value = 3;
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.28, now + 0.005);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } catch (e) {
+                // Ignore audio errors on restricted devices
+            }
+        }
+
+        function playRevealChime() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const freqs = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+                freqs.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + i * 0.06);
+
+                    gain.gain.setValueAtTime(0.001, now + i * 0.06);
+                    gain.gain.linearRampToValueAtTime(0.1, now + i * 0.06 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.7);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.75);
+                });
+            } catch (e) {}
+        }
+
+        /* =================================================================
+         * 3. UI & INTERACTION LOGIC
+         * ================================================================= */
+        let currentMode = 'daily';
+        let isShaking = false;
+        let lastFortune = null;
+
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const periodLabel = document.getElementById('periodLabel');
+        const cylinderWrapper = document.getElementById('cylinderWrapper');
+        const drawnStick = document.getElementById('drawnStick');
+        const drawnStickNum = document.getElementById('drawnStickNum');
+        const btnShake = document.getElementById('btnShake');
+        const statusText = document.getElementById('statusText');
+        const fortuneModal = document.getElementById('fortuneModal');
+        const historyModal = document.getElementById('historyModal');
+        const toastEl = document.getElementById('toast');
+
+        // Initialize UI Date
+        function updatePeriodLabel() {
+            periodLabel.textContent = formatThaiDate(new Date(), currentMode);
+        }
+        updatePeriodLabel();
+
+        // Mode Switching
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isShaking) return;
+                currentMode = btn.dataset.mode;
+                modeBtns.forEach(b => {
+                    b.className = 'mode-btn flex-1 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 text-amber-100/70 hover:text-shrine-goldLight';
+                });
+                btn.className = 'mode-btn flex-1 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 bg-gradient-to-b from-shrine-red to-shrine-dark text-shrine-goldLight shadow border border-shrine-gold/50';
+                updatePeriodLabel();
+            });
+        });
+
+        // Sound Toggle
+        document.getElementById('btnSound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+            showToast(soundEnabled ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว');
+        });
+
+        // Start Shake Sequence
+        function startShake() {
+            if (isShaking) return;
+            isShaking = true;
+            initAudio();
+
+            // Reset previous stick
+            drawnStick.classList.remove('stick-pop');
+            drawnStick.style.opacity = '0';
+
+            btnShake.disabled = true;
+            btnShake.classList.add('opacity-70');
+            statusText.textContent = 'กำลังเสี่ยงเซียมซี... ตั้งจิตอธิษฐานให้มั่น';
+            cylinderWrapper.classList.add('shaking');
+
+            // Haptic feedback if supported
+            if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 40]);
+
+            // Play rattling wood sounds
+            let clackCount = 0;
+            const clackInterval = setInterval(() => {
+                playWoodClack();
+                clackCount++;
+                if (clackCount >= 7) clearInterval(clackInterval);
+            }, 190);
+
+            // End shake & reveal stick
+            setTimeout(() => {
+                cylinderWrapper.classList.remove('shaking');
+                const stickNum = Math.floor(Math.random() * 2500) + 1;
+                const fortune = generateFortune(stickNum, currentMode);
+                lastFortune = fortune;
+                saveHistory(fortune);
+
+                // Pop out the stick
+                drawnStickNum.textContent = toThaiDigits(stickNum);
+                drawnStick.style.opacity = '1';
+                drawnStick.classList.add('stick-pop');
+                statusText.textContent = `ได้ใบเซียมซีหมายเลข ${stickNum}`;
+                playRevealChime();
+
+                // Open Fortune Paper Modal after pop animation
+                setTimeout(() => {
+                    showFortuneModal(fortune);
+                    isShaking = false;
+                    btnShake.disabled = false;
+                    btnShake.classList.remove('opacity-70');
+                    statusText.textContent = 'ตั้งจิตอธิษฐาน แล้วกดปุ่มเพื่อเขย่าเซียมซี';
+                }, 850);
+
+            }, 1500);
+        }
+
+        btnShake.addEventListener('click', startShake);
+        cylinderWrapper.addEventListener('click', startShake);
+
+        // Populate & Show Modal
+        function showFortuneModal(f) {
+            document.getElementById('resModeBadge').textContent = `${f.modeLabel} • ${f.dateText}`;
+            document.getElementById('resNumber').textContent = f.number;
+
+            const lvlBadge = document.getElementById('resLevelBadge');
+            lvlBadge.className = `mt-2 inline-flex items-center space-x-1.5 px-3 py-1 rounded-md border ${f.level.badgeClass}`;
+            document.getElementById('resLevelText').textContent = f.level.name;
+
+            const poemBox = document.getElementById('resPoem');
+            poemBox.innerHTML = f.poem.map(line => `<p>${line}</p>`).join('');
+
+            document.getElementById('resWork').textContent = f.work;
+            document.getElementById('resFinance').textContent = f.finance;
+            document.getElementById('resLove').textContent = f.love;
+            document.getElementById('resHealth').textContent = f.health;
+            document.getElementById('resColor').textContent = f.color;
+            document.getElementById('resLuckyNum').textContent = f.luckyNum;
+            document.getElementById('resDirection').textContent = f.direction;
+            document.getElementById('resTip').textContent = f.tip;
+
+            fortuneModal.classList.remove('hidden');
+        }
+
+        function closeFortuneModal() {
+            fortuneModal.classList.add('hidden');
+        }
+
+        document.getElementById('btnCloseModal').addEventListener('click', closeFortuneModal);
+        document.getElementById('btnDrawAgain').addEventListener('click', () => {
+            closeFortuneModal();
+            setTimeout(startShake, 250);
+        });
+        fortuneModal.addEventListener('click', (e) => {
+            if (e.target === fortuneModal) closeFortuneModal();
+        });
+
+        // Copy to Clipboard (using safe execCommand fallback for iFrame/Safari)
+        document.getElementById('btnCopy').addEventListener('click', () => {
+            if (!lastFortune) return;
+            const f = lastFortune;
+            const text = [
+                `🏮 ผลเสี่ยงเซียมซีศาลมงคล (${f.modeLabel})`,
+                `ใบที่ ${f.number} | ระดับ: ${f.level.name}`,
+                `─────────────────`,
+                f.poem.join('\n'),
+                `─────────────────`,
+                `💼 การงาน: ${f.work}`,
+                `💰 การเงิน: ${f.finance}`,
+                `❤️ ความรัก: ${f.love}`,
+                `🌿 สุขภาพ: ${f.health}`,
+                `🎨 สีมงคล: ${f.color} | 🔢 เลขนำโชค: ${f.luckyNum}`,
+                `🧭 ทิศมงคล: ${f.direction}`,
+                `✨ เคล็ดลับเสริมดวง: ${f.tip}`
+            ].join('\n');
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกคำทำนายเรียบร้อยแล้ว');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกได้');
+            }
+            document.body.removeChild(ta);
+        });
+
+        // Toast Helper
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('opacity-0', 'translate-y-4');
+            }, 2200);
+        }
+
+        /* =================================================================
+         * 4. LOCAL STORAGE HISTORY
+         * ================================================================= */
+        const HISTORY_KEY = 'siamsi_history_v1';
+
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveHistory(fortune) {
+            try {
+                let list = getHistory();
+                list.unshift(fortune);
+                if (list.length > 15) list = list.slice(0, 15);
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function renderHistory() {
+            const list = getHistory();
+            const container = document.getElementById('historyList');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center text-amber-200/40 text-sm py-8">ยังไม่มีประวัติการเสี่ยงเซียมซี</div>`;
+                return;
+            }
+            container.innerHTML = list.map((item, idx) => `
+                <button data-idx="${idx}" class="hist-item w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 border border-shrine-gold/20 transition flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-medium text-shrine-goldLight">ใบที่ ${item.number} <span class="text-xs text-amber-200/60 font-normal">(${item.modeLabel})</span></div>
+                        <div class="text-xs text-amber-100/70 mt-0.5">${item.level.name} • ${item.dateText}</div>
+                    </div>
+                    <span class="text-shrine-gold text-xs">ดู ›</span>
+                </button>
+            `).join('');
+
+            container.querySelectorAll('.hist-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    const chosen = getHistory()[idx];
+                    if (chosen) {
+                        lastFortune = chosen;
+                        historyModal.classList.add('hidden');
+                        showFortuneModal(chosen);
+                    }
+                });
+            });
+        }
+
+        document.getElementById('btnHistory').addEventListener('click', () => {
+            renderHistory();
+            historyModal.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseHistory').addEventListener('click', () => {
+            historyModal.classList.add('hidden');
+        });
+        document.getElementById('btnClearHistory').addEventListener('click', () => {
+            localStorage.removeItem(HISTORY_KEY);
+            renderHistory();
+            showToast('ล้างประวัติเรียบร้อยแล้ว');
+        });
+
+        /* =================================================================
+         * 5. DEVICE MOTION (SHAKE PHONE SUPPORT + iOS 13+ PERMISSION)
+         * ================================================================= */
+        let lastShakeTime = 0;
+        function handleMotion(event) {
+            if (isShaking || !fortuneModal.classList.contains('hidden')) return;
+            const acc = event.accelerationIncludingGravity;
+            if (!acc) return;
+            const totalAcc = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+            const now = Date.now();
+            if (totalAcc > 32 && (now - lastShakeTime > 2000)) {
+                lastShakeTime = now;
+                startShake();
+            }
+        }
+
+        const btnMotion = document.getElementById('btnMotion');
+        if (typeof DeviceMotionEvent !== 'undefined') {
+            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                // iOS 13+ requires explicit user gesture
+                btnMotion.classList.remove('hidden');
+                btnMotion.addEventListener('click', () => {
+                    DeviceMotionEvent.requestPermission()
+                        .then(state => {
+                            if (state === 'granted') {
+                                window.addEventListener('devicemotion', handleMotion);
+                                btnMotion.classList.add('hidden');
+                                showToast('เปิดใช้การเขย่ามือถือแล้ว');
+                            } else {
+                                showToast('ไม่ได้รับอนุญาตให้ใช้เซนเซอร์การเขย่า');
+                            }
+                        })
+                        .catch(() => showToast('ไม่สามารถเปิดใช้งานเซนเซอร์ได้'));
+                });
+            } else {
+                window.addEventListener('devicemotion', handleMotion);
+            }
+        }
+    </script>
+</body>
+</html>
