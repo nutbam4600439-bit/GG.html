@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แปลงอุณหภูมิ Celsius และ Fahrenheit</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 480px;
+            margin: 3rem auto;
+            padding: 1.5rem;
+            color: #222;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+        }
+
+        form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        label {
+            display: grid;
+            gap: 0.4rem;
+        }
+
+        input, select, button {
+            box-sizing: border-box;
+            padding: 0.7rem;
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        #result {
+            min-height: 1.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>แปลงอุณหภูมิ</h1>
+        <form id="converter">
+            <label for="temperature">อุณหภูมิ</label>
+            <input id="temperature" name="temperature" type="number" step="any" required>
+
+            <label for="unit">หน่วยที่กรอก</label>
+            <select id="unit" name="unit">
+                <option value="C">Celsius (°C)</option>
+                <option value="F">Fahrenheit (°F)</option>
+            </select>
+
+            <button type="submit">แปลงหน่วย</button>
+        </form>
+        <p id="result" aria-live="polite"></p>
+    </main>
+
+    <script>
+        const form = document.querySelector("#converter");
+        const result = document.querySelector("#result");
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const value = Number(form.elements.temperature.value);
+            const unit = form.elements.unit.value;
+
+            if (!Number.isFinite(value)) {
+                result.textContent = "กรุณากรอกตัวเลขที่ถูกต้อง";
+                return;
+            }
+
+            if (unit === "C") {
+                result.textContent = `${value} °C = ${(value * 9 / 5 + 32).toFixed(2)} °F`;
+            } else {
+                result.textContent = `${value} °F = ${((value - 32) * 5 / 9).toFixed(2)} °C`;
+            }
+        });
+    </script>
+</body>
+</html>
