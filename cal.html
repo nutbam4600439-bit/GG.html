@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>โปรแกรมคำนวณน้ำหนักและราคาเหล็ก & อะลูมิเนียม (พร้อมราคากลาง)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; padding: 24px; }
+    .container { max-width: 1020px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    h1 { margin-top: 0; font-size: 1.45rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    .hidden { display: none; }
+    button { background: #0f172a; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; font-weight: 600; }
+    button:hover { background: #334155; }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    .summary { margin-top: 16px; padding: 14px; background: #f8fafc; border-radius: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-weight: 700; }
+    .hint { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>คำนวณน้ำหนักและราคาเหล็กทุกเกรด &amp; อะลูมิเนียม (AL)</h1>
+
+    <div class="grid">
+      <div>
+        <label for="grade">เลือกเกรดวัสดุ (Mat'l)</label>
+        <select id="grade" onchange="onGradeChange()">
+          <option value="SS400_PLATE" data-density="7.85" data-price="26.5" data-note="เหล็กแผ่นดำ SS400 (~25.8-28 บาท/กก.)">SS400 แผ่นดำ (7.85 g/cm³)</option>
+          <option value="SS400_SHAFT" data-density="7.85" data-price="30.0" data-note="เพลาขาว SS400 (~28-31 บาท/กก.)">SS400 เพลาขาว (7.85 g/cm³)</option>
+          <option value="S45C" data-density="7.85" data-price="42.0" data-note="เหล็กเพลา S45C (~35-55 บาท/กก.)">S45C เพลาหัวแดง (7.85 g/cm³)</option>
+          <option value="SCM440" data-density="7.85" data-price="52.0" data-note="เหล็กเพลาแข็ง SCM440 (~45-60 บาท/กก.)">SCM440 เพลาฟ้า (7.85 g/cm³)</option>
+          <option value="SUS304" data-density="7.93" data-price="88.0" data-note="สเตนเลส 304 (~85-95 บาท/กก.)">SUS304 สเตนเลส (7.93 g/cm³)</option>
+          <option value="SUS316" data-density="8.00" data-price="155.0" data-note="สเตนเลส 316/316L (~140-175 บาท/กก.)">SUS316 สเตนเลส (8.00 g/cm³)</option>
+          <option value="AL5052" data-density="2.68" data-price="200.0" data-note="อะลูมิเนียม 5052/5083 (~190-220 บาท/กก.)">AL5052 อะลูมิเนียม (2.68 g/cm³)</option>
+          <option value="AL6061" data-density="2.70" data-price="250.0" data-note="อะลูมิเนียม 6061-T651 (~240-370 บาท/กก.)">AL6061 อะลูมิเนียม (2.70 g/cm³)</option>
+          <option value="AL7075" data-density="2.81" data-price="360.0" data-note="อะลูมิเนียม 7075 (~320-450 บาท/กก.)">AL7075 อะลูมิเนียม (2.81 g/cm³)</option>
+          <option value="CUSTOM" data-density="7.85" data-price="0" data-note="กำหนดความหนาแน่นและราคาเอง">กำหนดเอง (Custom)</option>
+        </select>
+        <div class="hint" id="priceHint">เหล็กแผ่นดำ SS400 (~25.8-28 บาท/กก.)</div>
+      </div>
+
+      <div>
+        <label for="shape">รูปทรงชิ้นงาน</label>
+        <select id="shape" onchange="onShapeChange()">
+          <option value="plate">แผ่น / บล็อกสี่เหลี่ยม (หนา × กว้าง × ยาว)</option>
+          <option value="round">เพลา / แท่งกลมตัน (โต × ยาว)</option>
+          <option value="tube">ท่อกลม / ปลอก (โตนอก × หนา × ยาว)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="density">ความหนาแน่น (g/cm³)</label>
+        <input type="number" id="density" step="0.001" value="7.85" />
+      </div>
+
+      <div>
+        <label for="pricePerKg">ราคาต่อกิโลกรัม (บาท/kg)</label>
+        <input type="number" id="pricePerKg" step="0.01" value="26.5" />
+        <div class="hint">ดึงราคากลางให้อัตโนมัติ (พิมพ์แก้ได้)</div>
+      </div>
+    </div>
+
+    <div id="dim-plate" class="grid">
+      <div>
+        <label for="pThick">ความหนา (mm)</label>
+        <input type="number" id="pThick" step="0.01" placeholder="เช่น 10" />
+      </div>
+      <div>
+        <label for="pWidth">ความกว้าง (mm)</label>
+        <input type="number" id="pWidth" step="0.01" placeholder="เช่น 200" />
+      </div>
+      <div>
+        <label for="pLen">ความยาว (mm)</label>
+        <input type="number" id="pLen" step="0.01" placeholder="เช่น 500" />
+      </div>
+    </div>
+
+    <div id="dim-round" class="grid hidden">
+      <div>
+        <label for="rDia">เส้นผ่านศูนย์กลาง OD (mm)</label>
+        <input type="number" id="rDia" step="0.01" placeholder="เช่น 50" />
+      </div>
+      <div>
+        <label for="rLen">ความยาว (mm)</label>
+        <input type="number" id="rLen" step="0.01" placeholder="เช่น 1000" />
+      </div>
+    </div>
+
+    <div id="dim-tube" class="grid hidden">
+      <div>
+        <label for="tOd">เส้นผ่านศูนย์กลางภายนอก OD (mm)</label>
+        <input type="number" id="tOd" step="0.01" placeholder="เช่น 60" />
+      </div>
+      <div>
+        <label for="tWall">ความหนาผนังท่อ (mm)</label>
+        <input type="number" id="tWall" step="0.01" placeholder="เช่น 4" />
+      </div>
+      <div>
+        <label for="tLen">ความยาว (mm)</label>
+        <input type="number" id="tLen" step="0.01" placeholder="เช่น 1000" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="qty">จำนวนชิ้น (ชิ้น)</label>
+        <input type="number" id="qty" step="1" min="1" value="1" />
+      </div>
+      <div>
+        <label for="procFee">ค่าตัด / ค่าแปรรูปต่อชิ้น (บาท)</label>
+        <input type="number" id="procFee" step="0.01" value="0" />
+      </div>
+      <div>
+        <label for="vatPct">VAT (%)</label>
+        <input type="number" id="vatPct" step="0.1" value="7" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" onclick="addItem()">+ เพิ่มรายการและคำนวณ</button>
+      <button type="button" class="secondary" onclick="clearAll()">ล้างรายการทั้งหมด</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>เกรด / รูปทรง</th>
+          <th>ขนาด (mm)</th>
+          <th>จำนวน</th>
+          <th>ราคา/kg</th>
+          <th>นน./ชิ้น (kg)</th>
+          <th>นน.รวม (kg)</th>
+          <th>ราคารวม (บาท)</th>
+          <th>ลบ</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div class="summary">
+      <div>น้ำหนักรวมทั้งหมด: <span id="sumWeight">0.000</span> kg</div>
+      <div>ราคาก่อน VAT: <span id="sumSub">0.00</span> บาท</div>
+      <div>รวม VAT: <span id="sumTotal">0.00</span> บาท</div>
+    </div>
+  </div>
+
+  <script>
+    const items = [];
+
+    function onGradeChange() {
+      const sel = document.getElementById("grade");
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById("density").value = opt.dataset.density || "7.85";
+      document.getElementById("pricePerKg").value = opt.dataset.price || "0";
+      document.getElementById("priceHint").textContent = opt.dataset.note || "";
+    }
+
+    function onShapeChange() {
+      const shape = document.getElementById("shape").value;
+      document.getElementById("dim-plate").classList.toggle("hidden", shape !== "plate");
+      document.getElementById("dim-round").classList.toggle("hidden", shape !== "round");
+      document.getElementById("dim-tube").classList.toggle("hidden", shape !== "tube");
+    }
+
+    function calcVolumeCm3(shape) {
+      if (shape === "plate") {
+        const t = parseFloat(document.getElementById("pThick").value);
+        const w = parseFloat(document.getElementById("pWidth").value);
+        const l = parseFloat(document.getElementById("pLen").value);
+        if ([t, w, l].some(v => isNaN(v) || v <= 0)) return { error: "กรุณากรอกหนา กว้าง ยาว ให้ถูกต้อง" };
+        return { volCm3: (t / 10) * (w / 10) * (l / 10), desc: `${t} × ${w} × ${l}` };
+      }
+      if (shape === "round") {
+        const d = parseFloat(document.getElementById("rDia").value);
+        const l = parseFloat(document.getElementById("rLen").value);
+        if ([d, l].some(v => isNaN(v) || v <= 0)) return { error: "กรุณากรอกเส้นผ่านศูนย์กลางและความยาวให้ถูกต้อง" };
+        const rCm = (d / 2) / 10;
+        return { volCm3: Math.PI * rCm * rCm * (l / 10), desc: `Ø${d} × ${l}` };
+      }
+      const od = parseFloat(document.getElementById("tOd").value);
+      const wall = parseFloat(document.getElementById("tWall").value);
+      const l = parseFloat(document.getElementById("tLen").value);
+      if ([od, wall, l].some(v => isNaN(v) || v <= 0) || wall * 2 >= od) {
+        return { error: "กรุณากรอก OD ความหนาผนัง (น้อยกว่าครึ่งของ OD) และความยาวให้ถูกต้อง" };
+      }
+      const rOut = (od / 2) / 10;
+      const rIn = ((od - 2 * wall) / 2) / 10;
+      return { volCm3: Math.PI * (rOut * rOut - rIn * rIn) * (l / 10), desc: `OD${od} × t${wall} × ${l}` };
+    }
+
+    function addItem() {
+      const sel = document.getElementById("grade");
+      const gradeLabel = sel.options[sel.selectedIndex].text.split(" (")[0];
+      const shape = document.getElementById("shape").value;
+      const density = parseFloat(document.getElementById("density").value);
+      const pricePerKg = parseFloat(document.getElementById("pricePerKg").value);
+      const qty = parseInt(document.getElementById("qty").value, 10);
+      const procFee = parseFloat(document.getElementById("procFee").value) || 0;
+
+      if (isNaN(density) || density <= 0 || isNaN(pricePerKg) || pricePerKg < 0 || isNaN(qty) || qty < 1) {
+        alert("กรุณากรอกความหนาแน่น ราคาต่อ kg และจำนวนชิ้นให้ถูกต้อง");
+        return;
+      }
+
+      const volRes = calcVolumeCm3(shape);
+      if (volRes.error) {
+        alert(volRes.error);
+        return;
+      }
+
+      const unitWeightKg = (volRes.volCm3 * density) / 1000;
+      const totalWeightKg = unitWeightKg * qty;
+      const totalPrice = totalWeightKg * pricePerKg + procFee * qty;
+
+      items.push({ gradeLabel, shape, desc: volRes.desc, qty, pricePerKg, unitWeightKg, totalWeightKg, totalPrice });
+      render();
+    }
+
+    function removeItem(idx) {
+      items.splice(idx, 1);
+      render();
+    }
+
+    function clearAll() {
+      items.length = 0;
+      render();
+    }
+
+    function render() {
+      const tbody = document.getElementById("rows");
+      tbody.innerHTML = "";
+      let sumW = 0;
+      let sumSub = 0;
+
+      items.forEach((it, i) => {
+        sumW += it.totalWeightKg;
+        sumSub += it.totalPrice;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${it.gradeLabel} (${it.shape})</td>
+          <td>${it.desc}</td>
+          <td>${it.qty}</td>
+          <td>${it.pricePerKg.toFixed(2)}</td>
+          <td>${it.unitWeightKg.toFixed(3)}</td>
+          <td>${it.totalWeightKg.toFixed(3)}</td>
+          <td>${it.totalPrice.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td><button type="button" class="secondary" onclick="removeItem(${i})">ลบ</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const vatPct = parseFloat(document.getElementById("vatPct").value) || 0;
+      const sumTotal = sumSub * (1 + vatPct / 100);
+
+      document.getElementById("sumWeight").textContent = sumW.toFixed(3);
+      document.getElementById("sumSub").textContent = sumSub.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("sumTotal").textContent = sumTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    document.getElementById("vatPct").addEventListener("input", render);
+  </script>
+</body>
+</html>
