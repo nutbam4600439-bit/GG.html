@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>แปลงอุณหภูมิ Celsius และ Fahrenheit</title>
+    <title>แปลงอุณหภูมิ Celsius, Fahrenheit และ Kelvin</title>
     <style>
         body {
             font-family: sans-serif;
@@ -40,6 +40,7 @@
         #result {
             min-height: 1.5rem;
             font-weight: bold;
+            white-space: pre-line;
         }
     </style>
 </head>
@@ -54,6 +55,7 @@
             <select id="unit" name="unit">
                 <option value="C">Celsius (°C)</option>
                 <option value="F">Fahrenheit (°F)</option>
+                <option value="K">Kelvin (K)</option>
             </select>
 
             <button type="submit">แปลงหน่วย</button>
@@ -75,11 +77,21 @@
                 return;
             }
 
-            if (unit === "C") {
-                result.textContent = `${value} °C = ${(value * 9 / 5 + 32).toFixed(2)} °F`;
-            } else {
-                result.textContent = `${value} °F = ${((value - 32) * 5 / 9).toFixed(2)} °C`;
+            const celsius = unit === "C"
+                ? value
+                : unit === "F"
+                    ? (value - 32) * 5 / 9
+                    : value - 273.15;
+
+            if (celsius < -273.15) {
+                result.textContent = "อุณหภูมิต้องไม่ต่ำกว่าศูนย์สัมบูรณ์ (-273.15 °C)";
+                return;
             }
+
+            const fahrenheit = celsius * 9 / 5 + 32;
+            const kelvin = celsius + 273.15;
+
+            result.textContent = `ผลลัพธ์:\n${celsius.toFixed(2)} °C\n${fahrenheit.toFixed(2)} °F\n${kelvin.toFixed(2)} K`;
         });
     </script>
 </body>
