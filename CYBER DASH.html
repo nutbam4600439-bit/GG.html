@@ -236,6 +236,8 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            overflow-y: auto;
+            touch-action: pan-y;
             padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
             z-index: 25;
             text-align: center;
@@ -275,6 +277,90 @@
             padding: 18px;
             margin-bottom: 20px;
             box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+        }
+
+        .overlay.shop-overlay {
+            justify-content: flex-start;
+            overflow-y: auto;
+            touch-action: pan-y;
+            padding-top: max(28px, env(safe-area-inset-top));
+        }
+
+        .shop-overlay > * {
+            flex-shrink: 0;
+        }
+
+        .shop-wallet {
+            color: #ffee00;
+            font-weight: 900;
+            margin: -10px 0 12px;
+        }
+
+        .shop-card {
+            width: 100%;
+            max-width: 430px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px 12px;
+            align-items: center;
+            text-align: left;
+            background: rgba(14, 20, 44, 0.92);
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .shop-card p {
+            color: #94a3b8;
+            font-size: 11px;
+            grid-column: 1;
+        }
+
+        .shop-card button {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            border: 1px solid rgba(0, 243, 255, 0.5);
+            border-radius: 10px;
+            padding: 9px 11px;
+            color: #00f3ff;
+            background: rgba(0, 243, 255, 0.1);
+            font-weight: 800;
+        }
+
+        .shop-settings {
+            width: 100%;
+            max-width: 430px;
+            text-align: left;
+            background: rgba(14, 20, 44, 0.92);
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 8px 0 14px;
+        }
+
+        .shop-settings label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: #cbd5e1;
+            font-size: 13px;
+            padding: 6px 0;
+        }
+
+        .shop-settings select {
+            color: #00f3ff;
+            background: #10172d;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 8px;
+            padding: 7px;
+        }
+
+        .hud-wallet {
+            color: #ffee00;
+            font-size: 12px;
+            font-weight: 900;
         }
 
         .gesture-grid {
@@ -406,6 +492,8 @@
                     <div class="sub-metrics">
                         <span id="hud-dist">0 m</span>
                         <span class="combo-tag" id="hud-combo">x1</span>
+                        <span class="hud-wallet">🪙 <span id="hud-wallet">0</span></span>
+                        <span id="hud-buffs"></span>
                     </div>
                 </div>
 
@@ -438,7 +526,7 @@
         <!-- Start Screen -->
         <div class="overlay" id="screen-start">
             <h1 class="title-glow">CYBER DASH<br>OVERDRIVE</h1>
-            <p class="subtitle">เกมวิ่งอาเขตความเร็วสูง เล่นมือเดียวบน iPhone</p>
+            <p class="subtitle">วิ่งเก็บเหรียญ หลบสิ่งกีดขวาง และอัปเกรดตัวละคร</p>
 
             <div class="panel-card">
                 <div class="gesture-grid">
@@ -466,10 +554,12 @@
             </div>
 
             <button class="btn-primary" id="btn-start">เริ่มวิ่ง (START RUN)</button>
+            <button class="btn-secondary" id="btn-shop">ร้านค้า / ตั้งค่า</button>
             <div class="sub-metrics" style="margin-top: 6px; color: #00f3ff;">
                 <span>BEST: <strong id="start-best">0</strong></span>
                 <span>•</span>
                 <span>ORBS: <strong id="start-orbs">0</strong></span>
+                <span>• 🪙 <strong id="start-wallet">0</strong></span>
             </div>
             <p class="hint-foot">⏸️ กดปุ่มหยุดมุมขวาบนได้ตลอด • หยุดอัตโนมัติเมื่อสลับแอป</p>
         </div>
@@ -495,6 +585,7 @@
             </div>
 
             <button class="btn-primary" id="btn-resume">เล่นต่อ (RESUME)</button>
+            <button class="btn-secondary" id="btn-pause-shop">ร้านค้า / ตั้งค่า</button>
             <button class="btn-secondary" id="btn-pause-restart">เริ่มรอบใหม่ (RESTART)</button>
             <p class="hint-foot">เมื่อกดเล่นต่อ จะนับถอยหลัง 3 วินาทีเพื่อเตรียมพร้อม</p>
         </div>
@@ -503,6 +594,27 @@
         <div class="overlay hidden" id="screen-countdown" style="background: rgba(5, 6, 18, 0.55);">
             <div id="countdown-text">3</div>
             <p class="subtitle" style="margin-top: 12px; color: #fff;">เตรียมนิ้วให้พร้อม!</p>
+        </div>
+
+        <!-- Shop, upgrades, cosmetics and run settings -->
+        <div class="overlay shop-overlay hidden" id="screen-shop">
+            <h2 class="title-glow" style="font-size: 34px;">ร้านค้า & ตั้งค่า</h2>
+            <p class="subtitle">สะสมเหรียญจากการวิ่งเพื่อซื้อของแต่งและอัปเกรด</p>
+            <div class="shop-wallet">ยอดเหรียญ: 🪙 <span id="shop-wallet">0</span></div>
+            <div class="shop-settings">
+                <label for="setting-speed">ความเร็วเกม
+                    <select id="setting-speed">
+                        <option value="chill">ชิล (ช้าสุด)</option>
+                        <option value="classic">คลาสสิก</option>
+                        <option value="rush">ท้าทาย</option>
+                    </select>
+                </label>
+                <label for="setting-effects">ลดเอฟเฟกต์หน้าจอ
+                    <input type="checkbox" id="setting-effects">
+                </label>
+            </div>
+            <div id="shop-items"></div>
+            <button class="btn-secondary" id="btn-shop-close">กลับ</button>
         </div>
 
         <!-- Game Over Screen -->
@@ -530,6 +642,7 @@
             </div>
 
             <button class="btn-primary" id="btn-restart">วิ่งอีกครั้ง (PLAY AGAIN)</button>
+            <button class="btn-secondary" id="btn-gameover-shop">ร้านค้า / ตั้งค่า</button>
         </div>
     </div>
 
@@ -747,12 +860,45 @@
         const STORAGE_KEYS = {
             BEST: 'cyberdash_best_score_v1',
             ORBS: 'cyberdash_total_orbs_v1',
-            SECTOR: 'cyberdash_max_sector_v1'
+            SECTOR: 'cyberdash_max_sector_v1',
+            WALLET: 'cyberdash_wallet_v1',
+            OWNED: 'cyberdash_owned_items_v1',
+            SKIN: 'cyberdash_selected_skin_v1',
+            SPEED: 'cyberdash_speed_setting_v1',
+            EFFECTS: 'cyberdash_reduce_effects_v1'
         };
 
         let savedBest = parseInt(localStorage.getItem(STORAGE_KEYS.BEST) || '0', 10);
         let savedOrbs = parseInt(localStorage.getItem(STORAGE_KEYS.ORBS) || '0', 10);
         let savedMaxSector = parseInt(localStorage.getItem(STORAGE_KEYS.SECTOR) || '1', 10);
+        let wallet = parseInt(localStorage.getItem(STORAGE_KEYS.WALLET) || '0', 10);
+        let ownedItems;
+        try {
+            ownedItems = JSON.parse(localStorage.getItem(STORAGE_KEYS.OWNED) || '["skin-cyan"]');
+        } catch {
+            ownedItems = ['skin-cyan'];
+        }
+        if (!Array.isArray(ownedItems)) ownedItems = ['skin-cyan'];
+        if (!ownedItems.includes('skin-cyan')) ownedItems.push('skin-cyan');
+        let selectedSkin = localStorage.getItem(STORAGE_KEYS.SKIN) || 'skin-cyan';
+        let speedSetting = localStorage.getItem(STORAGE_KEYS.SPEED) || 'chill';
+        let reduceEffects = localStorage.getItem(STORAGE_KEYS.EFFECTS) === 'true';
+
+        const DIFFICULTIES = {
+            chill: { start: 480, max: 820, acceleration: 3 },
+            classic: { start: 600, max: 1050, acceleration: 5 },
+            rush: { start: 720, max: 1350, acceleration: 8 }
+        };
+        if (!DIFFICULTIES[speedSetting]) speedSetting = 'chill';
+        const SHOP_ITEMS = [
+            { id: 'skin-cyan', name: 'นีออนเริ่มต้น', description: 'ชุดสีฟ้าไซเบอร์', price: 0, kind: 'skin', color: '#00f3ff', accent: '#ff007f' },
+            { id: 'skin-pink', name: 'พิงก์ฟลักซ์', description: 'ชุดสีชมพูเรืองแสง', price: 60, kind: 'skin', color: '#ff4da6', accent: '#ffee00' },
+            { id: 'skin-gold', name: 'โกลเดนไรเดอร์', description: 'ชุดทองสุดโดดเด่น', price: 140, kind: 'skin', color: '#ffee00', accent: '#ff7b00' },
+            { id: 'skin-violet', name: 'ไวโอเล็ตโวลต์', description: 'ชุดม่วงพร้อมแสงตัดสี', price: 220, kind: 'skin', color: '#b517e8', accent: '#4cc9f0' },
+            { id: 'upgrade-magnet', name: 'แม่เหล็กดูดเหรียญ', description: 'เพิ่มระยะดูดเหรียญได้อีก 45 หน่วยต่อระดับ (สูงสุด 3)', prices: [80, 160, 300], kind: 'upgrade' },
+            { id: 'upgrade-coins', name: 'โบนัสเหรียญ', description: 'รับเหรียญเพิ่มต่อการเก็บ (สูงสุด 3 ระดับ)', prices: [100, 220, 400], kind: 'upgrade' },
+            { id: 'upgrade-shield', name: 'เกราะสำรอง', description: 'รับแรงชนได้ 1 ครั้งต่อระดับในแต่ละรอบ (สูงสุด 2)', prices: [160, 360], kind: 'upgrade' }
+        ];
 
         const SECTORS = [
             { name: 'SECTOR 1 • NEON GRID', primary: '#00f3ff', secondary: '#ff007f', fog: '#060818' },
@@ -779,9 +925,13 @@
             dpr: 1,
             score: 0,
             distance: 0,
-            speed: 820,       // Starting speed (units/sec)
-            baseSpeed: 820,
-            maxSpeed: 2350,   // Escalates continuously!
+            speed: 480,
+            baseSpeed: 480,
+            maxSpeed: 820,
+            startSpeed: 480,
+            acceleration: 3,
+            shieldCharges: 0,
+            magnetTimer: 0,
             sectorIndex: 0,
             combo: 1,
             comboTimer: 0,
@@ -792,6 +942,7 @@
             shake: 0,
             gridScroll: 0,
             nextSpawnZ: 600,
+            nextPickupDistance: 900,
             lastTime: 0,
             lastTapTime: 0,
             countdownValue: 3
@@ -1007,8 +1158,114 @@
         function refreshSavedStatsUI() {
             document.getElementById('start-best').textContent = savedBest.toLocaleString();
             document.getElementById('start-orbs').textContent = savedOrbs.toLocaleString();
+            document.getElementById('start-wallet').textContent = wallet.toLocaleString();
+            document.getElementById('shop-wallet').textContent = wallet.toLocaleString();
+            document.getElementById('hud-wallet').textContent = wallet.toLocaleString();
         }
+
+        function getUpgradeLevel(id) {
+            return ownedItems.filter(itemId => itemId === id).length;
+        }
+
+        function saveOwnedItems() {
+            localStorage.setItem(STORAGE_KEYS.OWNED, JSON.stringify(ownedItems));
+        }
+
+        let shopReturnScreen = screenStart;
+
+        function openShop(returnScreen) {
+            if (state.mode === 'PLAYING' || state.mode === 'COUNTDOWN') return;
+            shopReturnScreen = returnScreen;
+            returnScreen.classList.add('hidden');
+            document.getElementById('setting-speed').value = speedSetting;
+            document.getElementById('setting-effects').checked = reduceEffects;
+            renderShop();
+            document.getElementById('screen-shop').classList.remove('hidden');
+        }
+
+        function renderShop() {
+            const list = document.getElementById('shop-items');
+            document.getElementById('shop-wallet').textContent = wallet.toLocaleString();
+            list.replaceChildren();
+
+            for (const item of SHOP_ITEMS) {
+                const card = document.createElement('div');
+                card.className = 'shop-card';
+                if (item.kind === 'skin') card.style.borderColor = item.color;
+                const title = document.createElement('strong');
+                title.textContent = item.name + (item.id === selectedSkin ? ' • ใช้อยู่' : '');
+                const description = document.createElement('p');
+                description.textContent = item.description;
+                const button = document.createElement('button');
+                let action = '';
+
+                if (item.kind === 'skin') {
+                    if (ownedItems.includes(item.id)) {
+                        action = item.id === selectedSkin ? 'เลือกแล้ว' : 'สวมใส่';
+                        button.disabled = item.id === selectedSkin;
+                    } else {
+                        action = `ซื้อ 🪙 ${item.price}`;
+                        button.disabled = wallet < item.price;
+                    }
+                } else {
+                    const level = getUpgradeLevel(item.id);
+                    if (level >= item.prices.length) {
+                        action = `เต็มแล้ว ${level}/${item.prices.length}`;
+                        button.disabled = true;
+                    } else {
+                        action = `อัปเกรด 🪙 ${item.prices[level]} (${level}/${item.prices.length})`;
+                        button.disabled = wallet < item.prices[level];
+                    }
+                }
+
+                button.textContent = action;
+                button.addEventListener('click', () => {
+                    if (item.kind === 'skin') {
+                        if (ownedItems.includes(item.id)) {
+                            selectedSkin = item.id;
+                            localStorage.setItem(STORAGE_KEYS.SKIN, selectedSkin);
+                        } else if (wallet >= item.price) {
+                            wallet -= item.price;
+                            ownedItems.push(item.id);
+                            selectedSkin = item.id;
+                            localStorage.setItem(STORAGE_KEYS.WALLET, wallet.toString());
+                            localStorage.setItem(STORAGE_KEYS.SKIN, selectedSkin);
+                            saveOwnedItems();
+                        }
+                    } else {
+                        const level = getUpgradeLevel(item.id);
+                        if (level < item.prices.length && wallet >= item.prices[level]) {
+                            wallet -= item.prices[level];
+                            ownedItems.push(item.id);
+                            localStorage.setItem(STORAGE_KEYS.WALLET, wallet.toString());
+                            saveOwnedItems();
+                        }
+                    }
+                    refreshSavedStatsUI();
+                    renderShop();
+                });
+                card.append(title, description, button);
+                list.append(card);
+            }
+        }
+
         refreshSavedStatsUI();
+
+        document.getElementById('btn-shop').addEventListener('click', () => openShop(screenStart));
+        document.getElementById('btn-gameover-shop').addEventListener('click', () => openShop(screenGameover));
+        document.getElementById('btn-pause-shop').addEventListener('click', () => openShop(screenPause));
+        document.getElementById('btn-shop-close').addEventListener('click', () => {
+            document.getElementById('screen-shop').classList.add('hidden');
+            shopReturnScreen.classList.remove('hidden');
+        });
+        document.getElementById('setting-speed').addEventListener('change', (event) => {
+            speedSetting = event.target.value;
+            localStorage.setItem(STORAGE_KEYS.SPEED, speedSetting);
+        });
+        document.getElementById('setting-effects').addEventListener('change', (event) => {
+            reduceEffects = event.target.checked;
+            localStorage.setItem(STORAGE_KEYS.EFFECTS, String(reduceEffects));
+        });
 
         function pauseGame() {
             if (state.mode !== 'PLAYING' && state.mode !== 'COUNTDOWN') return;
@@ -1102,11 +1359,17 @@
             screenPause.classList.add('hidden');
             screenCountdown.classList.add('hidden');
             screenGameover.classList.add('hidden');
+            document.getElementById('screen-shop').classList.add('hidden');
 
             state.mode = 'PLAYING';
             state.score = 0;
             state.distance = 0;
-            state.speed = state.baseSpeed;
+            const difficulty = DIFFICULTIES[speedSetting];
+            state.startSpeed = difficulty.start;
+            state.maxSpeed = difficulty.max;
+            state.acceleration = difficulty.acceleration;
+            state.baseSpeed = difficulty.start;
+            state.speed = difficulty.start;
             state.sectorIndex = 0;
             state.combo = 1;
             state.comboTimer = 0;
@@ -1116,6 +1379,9 @@
             state.hitStop = 0;
             state.shake = 0;
             state.nextSpawnZ = 650;
+            state.nextPickupDistance = 900;
+            state.shieldCharges = getUpgradeLevel('upgrade-shield');
+            state.magnetTimer = 0;
 
             runner.lane = 0;
             runner.x = 0;
@@ -1157,6 +1423,7 @@
                 localStorage.setItem(STORAGE_KEYS.SECTOR, savedMaxSector.toString());
             }
             localStorage.setItem(STORAGE_KEYS.ORBS, savedOrbs.toString());
+            localStorage.setItem(STORAGE_KEYS.WALLET, wallet.toString());
             refreshSavedStatsUI();
 
             document.getElementById('go-reason').textContent = reasonText;
@@ -1243,16 +1510,30 @@
             };
         }
 
-        function spawnOrbLine(lane, startZ, count, heightY = 18) {
+        function spawnOrbLine(lane, startZ, count, heightY = 18, type = 'COIN') {
             for (let i = 0; i < count; i++) {
                 orbs.push({
                     lane,
                     x: lane * TRACK.LANE_WIDTH,
                     y: heightY,
                     z: startZ + i * 52,
+                    type,
                     collected: false
                 });
             }
+        }
+
+        function spawnPowerup(zPos) {
+            const lane = [-1, 0, 1][Math.floor(Math.random() * 3)];
+            const type = Math.random() < 0.55 ? 'MAGNET' : 'SHIELD';
+            orbs.push({
+                lane,
+                x: lane * TRACK.LANE_WIDTH,
+                y: 30,
+                z: zPos,
+                type,
+                collected: false
+            });
         }
 
         function spawnBurst(x, y, z, color, count = 14) {
@@ -1294,7 +1575,7 @@
 
             // Progressive Speed Escalation (Gets harder continuously!)
             const speedMultiplier = state.overdriveActive ? 1.38 : 1.0;
-            state.baseSpeed = Math.min(state.maxSpeed, state.baseSpeed + 14.5 * dt);
+            state.baseSpeed = Math.min(state.maxSpeed, state.baseSpeed + state.acceleration * dt);
             state.speed = state.baseSpeed * speedMultiplier;
 
             // Sector Progression every 450 meters
@@ -1313,8 +1594,9 @@
             state.gridScroll = (state.gridScroll + dz) % 100;
 
             // Audio Pulse
-            const speedRatio = (state.baseSpeed - 820) / (state.maxSpeed - 820);
+            const speedRatio = (state.baseSpeed - state.startSpeed) / (state.maxSpeed - state.startSpeed);
             audio.updatePulse(dt, speedRatio);
+            if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
 
             // Screen Shake Decay
             if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 55);
@@ -1391,6 +1673,10 @@
                 spawnPattern(TRACK.SPAWN_Z);
                 state.nextSpawnZ += spacing;
             }
+            if (state.distance >= state.nextPickupDistance) {
+                spawnPowerup(TRACK.SPAWN_Z + 220);
+                state.nextPickupDistance += 900;
+            }
 
             // Update Orbs & Magnetic Pull
             for (let i = orbs.length - 1; i >= 0; i--) {
@@ -1398,7 +1684,7 @@
                 orb.z -= dz;
 
                 // Magnet pull during Overdrive or close proximity
-                const magnetRange = state.overdriveActive ? 360 : 85;
+                const magnetRange = state.overdriveActive ? 360 : 85 + (state.magnetTimer > 0 ? 240 : 0) + getUpgradeLevel('upgrade-magnet') * 45;
                 const distToRunner = Math.hypot(orb.x - runner.x, orb.z - TRACK.PLAYER_Z);
                 if (distToRunner < magnetRange) {
                     orb.x += (runner.x - orb.x) * Math.min(1, dt * 14);
@@ -1407,15 +1693,27 @@
 
                 // Collection Check
                 if (Math.abs(orb.z - TRACK.PLAYER_Z) < 42 && Math.abs(orb.x - runner.x) < 48 && Math.abs(orb.y - (runner.y + 24)) < 52) {
-                    savedOrbs++;
-                    state.combo = Math.min(10, state.combo + 1);
-                    state.comboTimer = 2.6;
-                    state.score += 25 * state.combo;
-                    if (!state.overdriveActive) {
-                        state.overdrive = Math.min(100, state.overdrive + 4.5);
+                    if (orb.type === 'COIN') {
+                        const coinReward = 1 + getUpgradeLevel('upgrade-coins');
+                        wallet += coinReward;
+                        savedOrbs++;
+                        localStorage.setItem(STORAGE_KEYS.WALLET, wallet.toString());
+                        localStorage.setItem(STORAGE_KEYS.ORBS, savedOrbs.toString());
+                        state.combo = Math.min(10, state.combo + 1);
+                        state.comboTimer = 2.6;
+                        state.score += 25 * state.combo;
+                        if (!state.overdriveActive) state.overdrive = Math.min(100, state.overdrive + 4.5);
+                        audio.playOrb(state.combo);
+                        spawnBurst(orb.x, orb.y, orb.z, '#ffee00', 6);
+                    } else if (orb.type === 'MAGNET') {
+                        state.magnetTimer = 8;
+                        addPopup('แม่เหล็ก 8 วินาที', '#00f3ff', 15);
+                        spawnBurst(orb.x, orb.y, orb.z, '#00f3ff', 10);
+                    } else if (orb.type === 'SHIELD') {
+                        state.shieldCharges = Math.min(3, state.shieldCharges + 1);
+                        addPopup('เกราะ +1', '#39ff14', 15);
+                        spawnBurst(orb.x, orb.y, orb.z, '#39ff14', 10);
                     }
-                    audio.playOrb(state.combo);
-                    spawnBurst(orb.x, orb.y, orb.z, '#ffee00', 6);
                     orbs.splice(i, 1);
                     continue;
                 }
@@ -1483,6 +1781,15 @@
                                     'FULL': 'ชนเสาพลังงาน! (ปัดซ้าย/ขวาเพื่อหลบ)',
                                     'SHIFTER': 'โดนโดรนดักทาง! (สังเกตลูกศรเตือนแล้วหลบ)'
                                 };
+                                if (state.shieldCharges > 0) {
+                                    state.shieldCharges--;
+                                    state.shake = 8;
+                                    audio.playSmash();
+                                    spawnBurst(obs.x, 35, obs.z, '#39ff14', 20);
+                                    addPopup(`🛡️ เกราะช่วยไว้! เหลือ ${state.shieldCharges}`, '#39ff14', 16);
+                                    obstacles.splice(i, 1);
+                                    continue;
+                                }
                                 triggerGameOver(reasonMap[obs.type] || 'ชนสิ่งกีดขวาง!');
                                 return;
                             }
@@ -1547,6 +1854,11 @@
             const comboEl = document.getElementById('hud-combo');
             comboEl.textContent = `x${state.combo}`;
             comboEl.style.transform = state.combo > 1 ? 'scale(1.08)' : 'scale(1)';
+            document.getElementById('hud-wallet').textContent = wallet.toLocaleString();
+            const activeBuffs = [];
+            if (state.shieldCharges > 0) activeBuffs.push(`🛡️${state.shieldCharges}`);
+            if (state.magnetTimer > 0) activeBuffs.push(`🧲${Math.ceil(state.magnetTimer)}s`);
+            document.getElementById('hud-buffs').textContent = activeBuffs.join(' ');
 
             const odPct = Math.round(state.overdrive);
             document.getElementById('od-fill').style.width = `${odPct}%`;
@@ -1578,7 +1890,7 @@
             ctx.save();
 
             // Camera Shake
-            if (state.shake > 0) {
+            if (state.shake > 0 && !reduceEffects) {
                 ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
             }
 
@@ -1687,7 +1999,7 @@
             }
 
             // Draw 3D Particles
-            for (const pt of particles) {
+            for (const pt of (reduceEffects ? [] : particles)) {
                 const p = project3D(pt.x, pt.y, pt.z);
                 if (p.scale <= 0) continue;
                 ctx.save();
@@ -1701,7 +2013,7 @@
             }
 
             // Speed Lines Effect at High Velocity / Overdrive
-            if (state.mode === 'PLAYING' && (state.baseSpeed > 1250 || state.overdriveActive)) {
+            if (!reduceEffects && state.mode === 'PLAYING' && (state.baseSpeed > 1250 || state.overdriveActive)) {
                 const intensity = state.overdriveActive ? 1 : (state.baseSpeed - 1250) / 1100;
                 ctx.strokeStyle = state.overdriveActive ? '#ffee00' : '#ffffff';
                 ctx.lineWidth = 1.5;
@@ -1739,25 +2051,37 @@
             const p = project3D(orb.x, orb.y, orb.z);
             const shadow = project3D(orb.x, 0, orb.z);
             const r = Math.max(3, 14 * p.scale);
+            const color = orb.type === 'MAGNET' ? '#00f3ff' : orb.type === 'SHIELD' ? '#39ff14' : '#ffee00';
 
-            // Ground reflection
-            ctx.fillStyle = 'rgba(255, 238, 0, 0.25)';
+            ctx.fillStyle = color;
+            ctx.globalAlpha = 0.25;
             ctx.beginPath();
             ctx.ellipse(shadow.x, shadow.y, r * 0.9, r * 0.35, 0, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1;
 
-            // Glowing Cyber Shard
             ctx.save();
-            ctx.fillStyle = '#ffee00';
-            ctx.shadowColor = '#ffee00';
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
             ctx.shadowBlur = 14;
             ctx.beginPath();
-            ctx.moveTo(p.x, p.y - r * 1.3);
-            ctx.lineTo(p.x + r, p.y);
-            ctx.lineTo(p.x, p.y + r * 1.3);
-            ctx.lineTo(p.x - r, p.y);
-            ctx.closePath();
+            if (orb.type === 'COIN') {
+                ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            } else {
+                ctx.moveTo(p.x, p.y - r * 1.3);
+                ctx.lineTo(p.x + r, p.y);
+                ctx.lineTo(p.x, p.y + r * 1.3);
+                ctx.lineTo(p.x - r, p.y);
+                ctx.closePath();
+            }
             ctx.fill();
+            if (orb.type !== 'COIN') {
+                ctx.fillStyle = '#06101a';
+                ctx.font = `900 ${Math.max(8, r)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(orb.type === 'MAGNET' ? 'M' : 'S', p.x, p.y);
+            }
             ctx.restore();
         }
 
@@ -1915,7 +2239,7 @@
             ctx.fill();
 
             // Motion Trail Afterimages
-            for (const t of runner.trail) {
+            for (const t of (reduceEffects ? [] : runner.trail)) {
                 if (t.life <= 0) continue;
                 const tp = project3D(t.x, t.y, TRACK.PLAYER_Z + 12);
                 ctx.fillStyle = state.overdriveActive
@@ -1932,8 +2256,9 @@
             ctx.translate(pBody.x, pBody.y);
             ctx.rotate(runner.tilt);
 
-            const bodyColor = state.overdriveActive ? '#ffee00' : '#00f3ff';
-            const accentColor = state.overdriveActive ? '#ff0055' : '#ff007f';
+            const selectedLook = SHOP_ITEMS.find(item => item.id === selectedSkin) || SHOP_ITEMS[0];
+            const bodyColor = state.overdriveActive ? '#ffee00' : selectedLook.color;
+            const accentColor = state.overdriveActive ? '#ff0055' : selectedLook.accent;
 
             // Overdrive Aura Shield
             if (state.overdriveActive) {
