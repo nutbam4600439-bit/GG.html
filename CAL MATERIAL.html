@@ -21,6 +21,11 @@
     th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
     .summary { margin-top: 16px; padding: 14px; background: #f8fafc; border-radius: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-weight: 700; }
     .hint { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+    .history { margin-top: 28px; }
+    .history h2 { font-size: 1.15rem; }
+    .history-details { text-align: left; min-width: 180px; }
+    .history-details ul { padding-left: 20px; margin: 8px 0 0; }
+    .history-status { color: #b91c1c; font-size: 0.875rem; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -148,10 +153,117 @@
       <div>ราคาก่อน VAT: <span id="sumSub">0.00</span> บาท</div>
       <div>รวม VAT: <span id="sumTotal">0.00</span> บาท</div>
     </div>
+
+    <section class="history">
+      <h2>ประวัติการคำนวณ</h2>
+      <div class="actions">
+        <button type="button" class="secondary" onclick="clearHistory()">ล้างประวัติ</button>
+      </div>
+      <div id="historyStatus" class="history-status" role="status"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>วันและเวลา</th>
+            <th>น้ำหนักรวม (kg)</th>
+            <th>ก่อน VAT (บาท)</th>
+            <th>VAT</th>
+            <th>รวมสุทธิ (บาท)</th>
+            <th>รายละเอียด</th>
+          </tr>
+        </thead>
+        <tbody id="historyRows"></tbody>
+      </table>
+    </section>
   </div>
 
   <script>
     const items = [];
+    const historyStorageKey = "calMaterialHistory";
+    let history = loadHistory();
+
+    function loadHistory() {
+      try {
+        const savedHistory = localStorage.getItem(historyStorageKey);
+        if (!savedHistory) return [];
+        const parsedHistory = JSON.parse(savedHistory);
+        return Array.isArray(parsedHistory) ? parsedHistory : [];
+      } catch (error) {
+        document.getElementById("historyStatus").textContent = "อ่านประวัติเดิมไม่ได้ ประวัติใหม่จะบันทึกเมื่อพื้นที่จัดเก็บใช้งานได้";
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      const status = document.getElementById("historyStatus");
+      try {
+        localStorage.setItem(historyStorageKey, JSON.stringify(history));
+        status.textContent = "";
+      } catch (error) {
+        status.textContent = "บันทึกประวัติไม่สำเร็จ อาจเกิดจากพื้นที่จัดเก็บของเบราว์เซอร์เต็ม";
+      }
+    }
+
+    function recordCalculation() {
+      const sumWeight = items.reduce((sum, item) => sum + item.totalWeightKg, 0);
+      const sumSub = items.reduce((sum, item) => sum + item.totalPrice, 0);
+      const vatPct = parseFloat(document.getElementById("vatPct").value) || 0;
+      const vatAmount = sumSub * vatPct / 100;
+      history.unshift({
+        createdAt: new Date().toISOString(),
+        items: items.map(item => ({ ...item })),
+        sumWeight,
+        sumSub,
+        vatPct,
+        vatAmount,
+        sumTotal: sumSub + vatAmount
+      });
+      saveHistory();
+      renderHistory();
+    }
+
+    function clearHistory() {
+      history = [];
+      saveHistory();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById("historyRows");
+      tbody.innerHTML = "";
+
+      history.forEach(entry => {
+        const tr = document.createElement("tr");
+        const values = [
+          new Date(entry.createdAt).toLocaleString("th-TH"),
+          `${entry.sumWeight.toFixed(3)}`,
+          entry.sumSub.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          `${entry.vatPct}% (${entry.vatAmount.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท)`,
+          entry.sumTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        ];
+        values.forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        const detailsCell = document.createElement("td");
+        const details = document.createElement("details");
+        details.className = "history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = `ดู ${entry.items.length} รายการ`;
+        details.appendChild(summary);
+        const list = document.createElement("ul");
+        entry.items.forEach(item => {
+          const line = document.createElement("li");
+          line.textContent = `${item.gradeLabel} (${item.shape}) ${item.desc} | ${item.qty} ชิ้น | ${item.totalWeightKg.toFixed(3)} kg | ${item.totalPrice.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
+          list.appendChild(line);
+        });
+        details.appendChild(list);
+        detailsCell.appendChild(details);
+        tr.appendChild(detailsCell);
+        tbody.appendChild(tr);
+      });
+    }
 
     function onGradeChange() {
       const sel = document.getElementById("grade");
@@ -220,6 +332,7 @@
 
       items.push({ gradeLabel, shape, desc: volRes.desc, qty, pricePerKg, unitWeightKg, totalWeightKg, totalPrice });
       render();
+      recordCalculation();
     }
 
     function removeItem(idx) {
@@ -264,6 +377,7 @@
     }
 
     document.getElementById("vatPct").addEventListener("input", render);
+    renderHistory();
   </script>
 </body>
 </html>
