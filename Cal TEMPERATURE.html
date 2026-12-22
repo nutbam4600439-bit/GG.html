@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: sans-serif;
-            max-width: 480px;
+            max-width: 560px;
             margin: 3rem auto;
             padding: 1.5rem;
             color: #222;
@@ -38,9 +38,37 @@
         }
 
         #result {
+            margin-top: 1.5rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .result-card {
+            display: grid;
+            gap: 0.5rem;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            background: #f1f5f9;
+            border-radius: 0.5rem;
+        }
+
+        .result-card strong {
+            font-size: 1.15rem;
+        }
+
+        #status {
             min-height: 1.5rem;
-            font-weight: bold;
-            white-space: pre-line;
+        }
+
+        @media (max-width: 420px) {
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -60,12 +88,34 @@
 
             <button type="submit">แปลงหน่วย</button>
         </form>
-        <p id="result" aria-live="polite"></p>
+
+        <section id="result" aria-live="polite" hidden>
+            <h2>ผลลัพธ์</h2>
+            <div class="result-grid">
+                <div class="result-card">
+                    <span>Celsius</span>
+                    <strong id="celsius-result"></strong>
+                </div>
+                <div class="result-card">
+                    <span>Fahrenheit</span>
+                    <strong id="fahrenheit-result"></strong>
+                </div>
+                <div class="result-card">
+                    <span>Kelvin</span>
+                    <strong id="kelvin-result"></strong>
+                </div>
+            </div>
+            <button id="copy-image" type="button">คัดลอกผลลัพธ์เป็นรูปภาพ</button>
+        </section>
+        <p id="status" aria-live="polite"></p>
     </main>
 
     <script>
         const form = document.querySelector("#converter");
         const result = document.querySelector("#result");
+        const status = document.querySelector("#status");
+        const copyButton = document.querySelector("#copy-image");
+        let convertedValues;
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
@@ -73,7 +123,8 @@
             const unit = form.elements.unit.value;
 
             if (!Number.isFinite(value)) {
-                result.textContent = "กรุณากรอกตัวเลขที่ถูกต้อง";
+                result.hidden = true;
+                status.textContent = "กรุณากรอกตัวเลขที่ถูกต้อง";
                 return;
             }
 
@@ -84,15 +135,89 @@
                     : value - 273.15;
 
             if (celsius < -273.15) {
-                result.textContent = "อุณหภูมิต้องไม่ต่ำกว่าศูนย์สัมบูรณ์ (-273.15 °C)";
+                result.hidden = true;
+                status.textContent = "อุณหภูมิต้องไม่ต่ำกว่าศูนย์สัมบูรณ์ (-273.15 °C)";
                 return;
             }
 
-            const fahrenheit = celsius * 9 / 5 + 32;
-            const kelvin = celsius + 273.15;
-
-            result.textContent = `ผลลัพธ์:\n${celsius.toFixed(2)} °C\n${fahrenheit.toFixed(2)} °F\n${kelvin.toFixed(2)} K`;
+            convertedValues = [
+                { label: "Celsius", value: celsius.toFixed(2), unit: "°C" },
+                { label: "Fahrenheit", value: (celsius * 9 / 5 + 32).toFixed(2), unit: "°F" },
+                { label: "Kelvin", value: (celsius + 273.15).toFixed(2), unit: "K" }
+            ];
+            document.querySelector("#celsius-result").textContent = `${convertedValues[0].value} °C`;
+            document.querySelector("#fahrenheit-result").textContent = `${convertedValues[1].value} °F`;
+            document.querySelector("#kelvin-result").textContent = `${convertedValues[2].value} K`;
+            result.hidden = false;
+            status.textContent = "";
         });
+
+        copyButton.addEventListener("click", async () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 900;
+            canvas.height = 390;
+            const context = canvas.getContext("2d");
+
+            if (!context) {
+                status.textContent = "ไม่สามารถสร้างรูปภาพได้ในเบราว์เซอร์นี้";
+                return;
+            }
+
+            context.fillStyle = "#f1f5f9";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.fillStyle = "#ffffff";
+            context.fillRect(35, 35, 830, 320);
+            context.fillStyle = "#222222";
+            context.font = "bold 34px sans-serif";
+            context.textAlign = "center";
+            context.fillText("ผลการแปลงอุณหภูมิ", 450, 100);
+
+            convertedValues.forEach((item, index) => {
+                const x = 70 + index * 260;
+                context.fillStyle = "#f1f5f9";
+                context.fillRect(x, 145, 240, 150);
+                context.fillStyle = "#475569";
+                context.font = "24px sans-serif";
+                context.fillText(item.label, x + 120, 195);
+                context.fillStyle = "#111827";
+                context.font = "bold 28px sans-serif";
+                context.fillText(`${item.value} ${item.unit}`, x + 120, 245);
+            });
+
+            try {
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+                if (!blob) {
+                    throw new Error("สร้างไฟล์รูปภาพไม่สำเร็จ");
+                }
+
+                if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({ "image/png": blob })
+                    ]);
+                    status.textContent = "คัดลอกรูปภาพแล้ว";
+                } else {
+                    downloadImage(blob);
+                    status.textContent = "เบราว์เซอร์ไม่รองรับการคัดลอกรูปภาพ จึงดาวน์โหลดไฟล์รูปแทน";
+                }
+            } catch (error) {
+                const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+                if (blob) {
+                    downloadImage(blob);
+                    status.textContent = "คัดลอกไม่ได้ จึงดาวน์โหลดไฟล์รูปแทน";
+                } else {
+                    status.textContent = "ไม่สามารถสร้างรูปภาพได้ในเบราว์เซอร์นี้";
+                }
+            }
+        });
+
+        function downloadImage(blob) {
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.download = "temperature-conversion.png";
+            link.click();
+            URL.revokeObjectURL(url);
+        }
     </script>
 </body>
 </html>
