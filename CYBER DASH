@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <!-- iPhone / Mobile Safari PWA & Fullscreen Viewport Optimization -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#050510">
+    <title>CYBER DASH: OVERDRIVE // เกมวิ่งอาเขตเล่นมือเดียว</title>
+    <style>
+        /* Reset & Strict iOS Safari Touch/Scroll Lock */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            background-color: #050510;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            position: fixed;
+            inset: 0;
+            color: #ffffff;
+        }
+
+        #app {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #050510;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD Layer with iPhone Dynamic Island / Notch & Home Indicator Safe Areas */
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            padding-top: max(14px, env(safe-area-inset-top));
+            padding-bottom: max(18px, env(safe-area-inset-bottom));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sector-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(10, 14, 32, 0.78);
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #00f3ff;
+            text-transform: uppercase;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            width: fit-content;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+        }
+
+        .score-main {
+            font-size: 32px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.5px;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 0 16px rgba(0, 243, 255, 0.65);
+        }
+
+        .sub-metrics {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #a5b4fc;
+        }
+
+        .combo-tag {
+            color: #ff007f;
+            background: rgba(255, 0, 127, 0.16);
+            border: 1px solid rgba(255, 0, 127, 0.5);
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 900;
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.8);
+            transition: transform 0.1s ease;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: rgba(12, 18, 40, 0.82);
+            border: 1.5px solid rgba(0, 243, 255, 0.5);
+            color: #00f3ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(0, 243, 255, 0.15);
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.9);
+            background: rgba(0, 243, 255, 0.25);
+        }
+
+        .icon-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        /* Bottom Overdrive Gauge & Speedometer */
+        .hud-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .overdrive-wrapper {
+            width: 100%;
+            max-width: 340px;
+            background: rgba(10, 14, 30, 0.8);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 8px 12px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            pointer-events: auto;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+        }
+
+        .overdrive-wrapper.ready {
+            border-color: #ffee00;
+            box-shadow: 0 0 22px rgba(255, 238, 0, 0.55);
+            animation: pulseBar 0.9s infinite alternate;
+            cursor: pointer;
+        }
+
+        .overdrive-wrapper.active {
+            border-color: #ff007f;
+            box-shadow: 0 0 26px rgba(255, 0, 127, 0.85);
+        }
+
+        @keyframes pulseBar {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        .od-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            margin-bottom: 5px;
+            color: #e2e8f0;
+        }
+
+        .od-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .od-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00f3ff, #ffee00, #ff007f);
+            border-radius: 99px;
+            transition: width 0.1s linear;
+        }
+
+        /* Overlays: Start, Pause, Countdown, Game Over */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 18, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+            z-index: 25;
+            text-align: center;
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .title-glow {
+            font-size: clamp(30px, 8.5vw, 46px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1.05;
+            background: linear-gradient(135deg, #00f3ff 0%, #ffffff 48%, #ff007f 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 18px rgba(0, 243, 255, 0.45));
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+
+        .panel-card {
+            width: 100%;
+            max-width: 360px;
+            background: rgba(14, 20, 44, 0.88);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 22px;
+            padding: 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+        }
+
+        .gesture-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .gesture-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .gesture-icon {
+            font-size: 18px;
+        }
+
+        .gesture-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #00f3ff;
+        }
+
+        .gesture-desc {
+            font-size: 11px;
+            color: #cbd5e1;
+            line-height: 1.3;
+        }
+
+        .stat-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        .stat-line:last-child {
+            border-bottom: none;
+        }
+
+        .stat-num {
+            font-weight: 900;
+            font-size: 16px;
+            color: #00f3ff;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn-primary {
+            width: 100%;
+            max-width: 310px;
+            padding: 16px 24px;
+            border-radius: 18px;
+            border: none;
+            background: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
+            color: #040612;
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 0 24px rgba(0, 243, 255, 0.5);
+            transition: transform 0.1s ease;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            max-width: 310px;
+            padding: 14px 24px;
+            border-radius: 18px;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.15s;
+            margin-bottom: 10px;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        #countdown-text {
+            font-size: 84px;
+            font-weight: 900;
+            color: #00f3ff;
+            text-shadow: 0 0 35px rgba(0, 243, 255, 0.9);
+            animation: popCount 0.65s ease-out;
+        }
+
+        @keyframes popCount {
+            0% { transform: scale(1.6); opacity: 0; }
+            40% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .hint-foot {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Heads-Up Display -->
+        <div id="hud">
+            <div class="hud-top">
+                <div class="hud-left">
+                    <div class="sector-pill" id="hud-sector">SECTOR 1 • NEON GRID</div>
+                    <div class="score-main" id="hud-score">0</div>
+                    <div class="sub-metrics">
+                        <span id="hud-dist">0 m</span>
+                        <span class="combo-tag" id="hud-combo">x1</span>
+                    </div>
+                </div>
+
+                <div class="hud-right">
+                    <!-- Sound Toggle -->
+                    <button class="icon-btn" id="btn-mute" aria-label="เปิด/ปิดเสียง">
+                        <svg id="svg-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                        <svg id="svg-sound-off" style="display:none;" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+                    </button>
+                    <!-- Instant Pause Button -->
+                    <button class="icon-btn" id="btn-pause" aria-label="หยุดเกมชั่วคราว">
+                        <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="hud-bottom">
+                <div class="overdrive-wrapper" id="od-box">
+                    <div class="od-header">
+                        <span id="od-label">⚡ HYPER OVERDRIVE</span>
+                        <span id="od-pct">0%</span>
+                    </div>
+                    <div class="od-track">
+                        <div class="od-fill" id="od-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="overlay" id="screen-start">
+            <h1 class="title-glow">CYBER DASH<br>OVERDRIVE</h1>
+            <p class="subtitle">เกมวิ่งอาเขตความเร็วสูง เล่นมือเดียวบน iPhone</p>
+
+            <div class="panel-card">
+                <div class="gesture-grid">
+                    <div class="gesture-item">
+                        <span class="gesture-icon">👈👉</span>
+                        <span class="gesture-title">ปัดซ้าย / ขวา</span>
+                        <span class="gesture-desc">เปลี่ยนเลนหลบสิ่งกีดขวาง</span>
+                    </div>
+                    <div class="gesture-item">
+                        <span class="gesture-icon">👆</span>
+                        <span class="gesture-title">ปัดขึ้น / แตะเร็ว</span>
+                        <span class="gesture-desc">กระโดดข้ามเลเซอร์และกับดัก</span>
+                    </div>
+                    <div class="gesture-item">
+                        <span class="gesture-icon">👇</span>
+                        <span class="gesture-title">ปัดลง (สไลด์/ทุบ)</span>
+                        <span class="gesture-desc">สไลด์ลอดคาน หรือพุ่งกระแทกพื้นกลางอากาศ</span>
+                    </div>
+                    <div class="gesture-item">
+                        <span class="gesture-icon">⚡</span>
+                        <span class="gesture-title">แตะ 2 ครั้ง (Overdrive)</span>
+                        <span class="gesture-desc">เมื่อเกจเต็ม พุ่งชนทำลายทุกอย่าง!</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="btn-start">เริ่มวิ่ง (START RUN)</button>
+            <div class="sub-metrics" style="margin-top: 6px; color: #00f3ff;">
+                <span>BEST: <strong id="start-best">0</strong></span>
+                <span>•</span>
+                <span>ORBS: <strong id="start-orbs">0</strong></span>
+            </div>
+            <p class="hint-foot">⏸️ กดปุ่มหยุดมุมขวาบนได้ตลอด • หยุดอัตโนมัติเมื่อสลับแอป</p>
+        </div>
+
+        <!-- Pause Screen -->
+        <div class="overlay hidden" id="screen-pause">
+            <h2 class="title-glow" style="font-size: 36px;">PAUSED</h2>
+            <p class="subtitle">หยุดเกมชั่วคราว</p>
+
+            <div class="panel-card">
+                <div class="stat-line">
+                    <span>คะแนนปัจจุบัน</span>
+                    <span class="stat-num" id="pause-score">0</span>
+                </div>
+                <div class="stat-line">
+                    <span>ระยะทาง</span>
+                    <span class="stat-num" id="pause-dist">0 m</span>
+                </div>
+                <div class="stat-line">
+                    <span>ระดับความเร็ว (Sector)</span>
+                    <span class="stat-num" id="pause-sector">1</span>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="btn-resume">เล่นต่อ (RESUME)</button>
+            <button class="btn-secondary" id="btn-pause-restart">เริ่มรอบใหม่ (RESTART)</button>
+            <p class="hint-foot">เมื่อกดเล่นต่อ จะนับถอยหลัง 3 วินาทีเพื่อเตรียมพร้อม</p>
+        </div>
+
+        <!-- Countdown Overlay (After Resume) -->
+        <div class="overlay hidden" id="screen-countdown" style="background: rgba(5, 6, 18, 0.55);">
+            <div id="countdown-text">3</div>
+            <p class="subtitle" style="margin-top: 12px; color: #fff;">เตรียมนิ้วให้พร้อม!</p>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="overlay hidden" id="screen-gameover">
+            <h2 class="title-glow" style="font-size: 34px;">SYSTEM CRASH</h2>
+            <p class="subtitle" id="go-reason">ชนสิ่งกีดขวาง!</p>
+
+            <div class="panel-card">
+                <div class="stat-line">
+                    <span>คะแนนรอบนี้</span>
+                    <span class="stat-num" id="go-score">0</span>
+                </div>
+                <div class="stat-line">
+                    <span>สถิติสูงสุด (High Score)</span>
+                    <span class="stat-num" id="go-best" style="color: #ffee00;">0</span>
+                </div>
+                <div class="stat-line">
+                    <span>ระยะทางที่ทำได้</span>
+                    <span class="stat-num" id="go-dist">0 m</span>
+                </div>
+                <div class="stat-line">
+                    <span>Sector สูงสุด</span>
+                    <span class="stat-num" id="go-sector">1</span>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="btn-restart">วิ่งอีกครั้ง (PLAY AGAIN)</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * CYBER DASH: OVERDRIVE
+         * Single-File 3D Perspective Arcade Endless Runner
+         * Engineered for One-Handed iPhone Safari & GitHub Pages
+         */
+
+        // ==========================================
+        // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (iOS Safe)
+        // ==========================================
+        class ArcadeAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.beatTimer = 0;
+                this.beatStep = 0;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playLaneSwitch(dir) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                const startF = dir < 0 ? 340 : 420;
+                osc.frequency.setValueAtTime(startF, now);
+                osc.frequency.exponentialRampToValueAtTime(startF * 1.45, now + 0.065);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.075);
+            }
+
+            playJump() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+
+            playSlide(isSlam = false) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isSlam ? 'sawtooth' : 'triangle';
+                osc.frequency.setValueAtTime(isSlam ? 380 : 300, now);
+                osc.frequency.exponentialRampToValueAtTime(isSlam ? 55 : 110, now + (isSlam ? 0.18 : 0.12));
+                gain.gain.setValueAtTime(isSlam ? 0.22 : 0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isSlam ? 0.19 : 0.13));
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+
+            playOrb(combo = 1) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const freq = 580 + Math.min(combo, 12) * 45;
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.setValueAtTime(freq * 1.25, now + 0.04);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            }
+
+            playNearMiss() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(720, now);
+                osc.frequency.exponentialRampToValueAtTime(1150, now + 0.09);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            playOverdrive() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const freqs = [220, 330, 440, 660, 880];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.035);
+                    gain.gain.setValueAtTime(0.11, now + idx * 0.035);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.035 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.035);
+                    osc.stop(now + idx * 0.035 + 0.26);
+                });
+            }
+
+            playSmash() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.22;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                noise.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playCrash() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.55;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.3);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(600, now);
+                filter.frequency.exponentialRampToValueAtTime(55, now + 0.55);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            updatePulse(dt, speedRatio) {
+                if (this.muted || !this.ctx) return;
+                const interval = Math.max(0.14, 0.26 - speedRatio * 0.1);
+                this.beatTimer -= dt;
+                if (this.beatTimer <= 0) {
+                    this.beatTimer = interval;
+                    const notes = [55, 55, 65.41, 49, 55, 55, 73.42, 65.41]; // Synthwave A1 bassline
+                    const freq = notes[this.beatStep % notes.length];
+                    this.beatStep++;
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + interval * 0.85);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + interval * 0.9);
+                }
+            }
+        }
+
+        // ==========================================
+        // 2. CONFIGURATION, PERSISTENCE & SECTORS
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const audio = new ArcadeAudio();
+
+        const STORAGE_KEYS = {
+            BEST: 'cyberdash_best_score_v1',
+            ORBS: 'cyberdash_total_orbs_v1',
+            SECTOR: 'cyberdash_max_sector_v1'
+        };
+
+        let savedBest = parseInt(localStorage.getItem(STORAGE_KEYS.BEST) || '0', 10);
+        let savedOrbs = parseInt(localStorage.getItem(STORAGE_KEYS.ORBS) || '0', 10);
+        let savedMaxSector = parseInt(localStorage.getItem(STORAGE_KEYS.SECTOR) || '1', 10);
+
+        const SECTORS = [
+            { name: 'SECTOR 1 • NEON GRID', primary: '#00f3ff', secondary: '#ff007f', fog: '#060818' },
+            { name: 'SECTOR 2 • CRIMSON RUSH', primary: '#ff2a6d', secondary: '#ffbe0b', fog: '#140510' },
+            { name: 'SECTOR 3 • TOXIC VOLTAGE', primary: '#39ff14', secondary: '#00f3ff', fog: '#04120c' },
+            { name: 'SECTOR 4 • VOID VELOCITY', primary: '#b5179e', secondary: '#4cc9f0', fog: '#0d041a' },
+            { name: 'SECTOR 5 • OMEGA HYPERDRIVE', primary: '#ffee00', secondary: '#ff0055', fog: '#160a04' }
+        ];
+
+        // 3D Perspective Track Constants
+        const TRACK = {
+            FOV: 320,
+            CAMERA_HEIGHT: 155,
+            CAMERA_Z: -120,
+            LANE_WIDTH: 115,
+            SPAWN_Z: 2200,
+            PLAYER_Z: 80
+        };
+
+        const state = {
+            mode: 'START', // START, PLAYING, PAUSED, COUNTDOWN, GAMEOVER
+            width: 0,
+            height: 0,
+            dpr: 1,
+            score: 0,
+            distance: 0,
+            speed: 820,       // Starting speed (units/sec)
+            baseSpeed: 820,
+            maxSpeed: 2350,   // Escalates continuously!
+            sectorIndex: 0,
+            combo: 1,
+            comboTimer: 0,
+            overdrive: 0,     // 0 to 100
+            overdriveActive: false,
+            overdriveTimer: 0,
+            hitStop: 0,
+            shake: 0,
+            gridScroll: 0,
+            nextSpawnZ: 600,
+            lastTime: 0,
+            lastTapTime: 0,
+            countdownValue: 3
+        };
+
+        // Player Runner State
+        const runner = {
+            lane: 0,          // -1 (Left), 0 (Center), 1 (Right)
+            x: 0,
+            y: 0,             // Vertical jump height (0 = ground)
+            vy: 0,
+            isJumping: false,
+            isSliding: false,
+            slideTimer: 0,
+            tilt: 0,
+            runCycle: 0,
+            trail: []
+        };
+
+        // World Entities
+        let obstacles = [];
+        let orbs = [];
+        let particles = [];
+        let popups = [];
+        let skyline = [];
+
+        // ==========================================
+        // 3. CANVAS RESIZE & SKYLINE GENERATION
+        // ==========================================
+        function resizeCanvas() {
+            const container = document.getElementById('app');
+            state.width = container.clientWidth;
+            state.height = container.clientHeight;
+            state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = state.width * state.dpr;
+            canvas.height = state.height * state.dpr;
+            ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+            generateSkyline();
+        }
+
+        function generateSkyline() {
+            skyline = [];
+            const count = 26;
+            for (let i = 0; i < count; i++) {
+                skyline.push({
+                    x: (i / count) * state.width,
+                    w: (state.width / count) * (0.7 + Math.random() * 0.6),
+                    h: 50 + Math.random() * 140,
+                    lit: Math.random() > 0.35
+                });
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 3D World-to-Screen Projection Helper
+        function project3D(worldX, worldY, worldZ) {
+            const relZ = worldZ - TRACK.CAMERA_Z;
+            const scale = TRACK.FOV / Math.max(10, relZ);
+            const horizonY = state.height * 0.34;
+            const screenX = state.width * 0.5 + worldX * scale;
+            const screenY = horizonY + (TRACK.CAMERA_HEIGHT - worldY) * scale;
+            return { x: screenX, y: screenY, scale };
+        }
+
+        // ==========================================
+        // 4. ONE-HANDED SWIPE & TAP CONTROLS (iPhone)
+        // ==========================================
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchStartTime = 0;
+        let gestureHandled = false;
+
+        function moveLane(delta) {
+            const nextLane = Math.max(-1, Math.min(1, runner.lane + delta));
+            if (nextLane !== runner.lane) {
+                runner.lane = nextLane;
+                runner.tilt = delta * 0.45;
+                audio.playLaneSwitch(delta);
+            }
+        }
+
+        function triggerJump() {
+            if (!runner.isJumping) {
+                runner.isJumping = true;
+                runner.isSliding = false;
+                runner.slideTimer = 0;
+                runner.vy = 690;
+                audio.playJump();
+                spawnBurst(runner.x, 5, TRACK.PLAYER_Z, getCurrentSector().primary, 8);
+            }
+        }
+
+        function triggerSlideOrSlam() {
+            if (runner.isJumping) {
+                // Fast-Fall Slam from mid-air!
+                runner.vy = -1450;
+                runner.isSliding = true;
+                runner.slideTimer = 0.55;
+                audio.playSlide(true);
+            } else {
+                runner.isSliding = true;
+                runner.slideTimer = 0.62;
+                audio.playSlide(false);
+            }
+        }
+
+        function activateOverdrive() {
+            if (state.overdrive < 100 || state.overdriveActive) return;
+            state.overdriveActive = true;
+            state.overdriveTimer = 6.5;
+            state.hitStop = 0.06;
+            state.shake = 16;
+            audio.playOverdrive();
+            addPopup('⚡ HYPER OVERDRIVE! ⚡', '#ffee00', 22);
+            spawnBurst(runner.x, runner.y + 25, TRACK.PLAYER_Z, '#ffee00', 28);
+            updateHUD();
+        }
+
+        function onPointerDown(x, y) {
+            audio.unlock();
+            if (state.mode !== 'PLAYING') return;
+
+            touchStartX = x;
+            touchStartY = y;
+            touchStartTime = performance.now();
+            gestureHandled = false;
+        }
+
+        function onPointerMove(x, y) {
+            if (state.mode !== 'PLAYING' || gestureHandled) return;
+
+            const dx = x - touchStartX;
+            const dy = y - touchStartY;
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+            const SWIPE_THRESHOLD = 22; // Low threshold for instant thumb flicks
+
+            if (absX > SWIPE_THRESHOLD || absY > SWIPE_THRESHOLD) {
+                gestureHandled = true;
+                if (absX > absY) {
+                    moveLane(dx > 0 ? 1 : -1);
+                } else {
+                    if (dy < 0) triggerJump();
+                    else triggerSlideOrSlam();
+                }
+            }
+        }
+
+        function onPointerUp(x, y) {
+            if (state.mode !== 'PLAYING') return;
+            const elapsed = performance.now() - touchStartTime;
+
+            // Quick tap without swipe
+            if (!gestureHandled && elapsed < 220) {
+                const now = performance.now();
+                // Double tap activates Overdrive if ready
+                if (now - state.lastTapTime < 280 && state.overdrive >= 100 && !state.overdriveActive) {
+                    activateOverdrive();
+                } else {
+                    // Single quick tap jumps! (Super intuitive for one-hand thumb play)
+                    triggerJump();
+                }
+                state.lastTapTime = now;
+            }
+        }
+
+        // Touch Events
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const t = e.changedTouches[0];
+            onPointerUp(t ? t.clientX : touchStartX, t ? t.clientY : touchStartY);
+        }, { passive: false });
+
+        // Mouse & Keyboard Support (Desktop Testing)
+        let mouseDown = false;
+        canvas.addEventListener('mousedown', (e) => { mouseDown = true; onPointerDown(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', (e) => { if (mouseDown) onPointerMove(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', (e) => { if (mouseDown) { mouseDown = false; onPointerUp(e.clientX, e.clientY); } });
+
+        window.addEventListener('keydown', (e) => {
+            if (state.mode !== 'PLAYING') return;
+            if (e.key === 'ArrowLeft' || e.key === 'a') moveLane(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd') moveLane(1);
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') triggerJump();
+            if (e.key === 'ArrowDown' || e.key === 's') triggerSlideOrSlam();
+            if (e.key === 'Shift' || e.key === 'Enter') activateOverdrive();
+            if (e.key === 'Escape' || e.key === 'p') pauseGame();
+        });
+
+        // ==========================================
+        // 5. PAUSE, AUTO-PAUSE & RESUME COUNTDOWN
+        // ==========================================
+        const screenStart = document.getElementById('screen-start');
+        const screenPause = document.getElementById('screen-pause');
+        const screenCountdown = document.getElementById('screen-countdown');
+        const screenGameover = document.getElementById('screen-gameover');
+        let countdownInterval = null;
+
+        function refreshSavedStatsUI() {
+            document.getElementById('start-best').textContent = savedBest.toLocaleString();
+            document.getElementById('start-orbs').textContent = savedOrbs.toLocaleString();
+        }
+        refreshSavedStatsUI();
+
+        function pauseGame() {
+            if (state.mode !== 'PLAYING' && state.mode !== 'COUNTDOWN') return;
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            screenCountdown.classList.add('hidden');
+            state.mode = 'PAUSED';
+
+            document.getElementById('pause-score').textContent = Math.floor(state.score).toLocaleString();
+            document.getElementById('pause-dist').textContent = Math.floor(state.distance / 10) + ' m';
+            document.getElementById('pause-sector').textContent = state.sectorIndex + 1;
+            screenPause.classList.remove('hidden');
+        }
+
+        function resumeWithCountdown() {
+            if (state.mode !== 'PAUSED') return;
+            audio.unlock();
+            screenPause.classList.add('hidden');
+            screenCountdown.classList.remove('hidden');
+            state.mode = 'COUNTDOWN';
+            state.countdownValue = 3;
+
+            const cdEl = document.getElementById('countdown-text');
+            cdEl.textContent = '3';
+            cdEl.style.animation = 'none';
+            void cdEl.offsetWidth;
+            cdEl.style.animation = 'popCount 0.65s ease-out';
+
+            countdownInterval = setInterval(() => {
+                state.countdownValue--;
+                if (state.countdownValue > 0) {
+                    cdEl.textContent = state.countdownValue.toString();
+                    cdEl.style.animation = 'none';
+                    void cdEl.offsetWidth;
+                    cdEl.style.animation = 'popCount 0.65s ease-out';
+                } else {
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                    screenCountdown.classList.add('hidden');
+                    state.mode = 'PLAYING';
+                    state.lastTime = performance.now();
+                }
+            }, 650);
+        }
+
+        // Auto-Pause when iPhone switches app, opens Control Center, or locks screen
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && (state.mode === 'PLAYING' || state.mode === 'COUNTDOWN')) {
+                pauseGame();
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            if (state.mode === 'PLAYING' || state.mode === 'COUNTDOWN') {
+                pauseGame();
+            }
+        });
+
+        document.getElementById('btn-start').addEventListener('click', startNewRun);
+        document.getElementById('btn-pause').addEventListener('click', pauseGame);
+        document.getElementById('btn-resume').addEventListener('click', resumeWithCountdown);
+        document.getElementById('btn-pause-restart').addEventListener('click', startNewRun);
+        document.getElementById('btn-restart').addEventListener('click', startNewRun);
+
+        document.getElementById('btn-mute').addEventListener('click', () => {
+            audio.unlock();
+            const isMuted = audio.toggleMute();
+            document.getElementById('svg-sound-on').style.display = isMuted ? 'none' : 'block';
+            document.getElementById('svg-sound-off').style.display = isMuted ? 'block' : 'none';
+        });
+
+        document.getElementById('od-box').addEventListener('click', () => {
+            audio.unlock();
+            if (state.mode === 'PLAYING') activateOverdrive();
+        });
+
+        // ==========================================
+        // 6. GAME LIFECYCLE & PROCEDURAL PATTERN SPAWNER
+        // ==========================================
+        function getCurrentSector() {
+            return SECTORS[Math.min(state.sectorIndex, SECTORS.length - 1)];
+        }
+
+        function startNewRun() {
+            audio.unlock();
+            if (countdownInterval) clearInterval(countdownInterval);
+
+            screenStart.classList.add('hidden');
+            screenPause.classList.add('hidden');
+            screenCountdown.classList.add('hidden');
+            screenGameover.classList.add('hidden');
+
+            state.mode = 'PLAYING';
+            state.score = 0;
+            state.distance = 0;
+            state.speed = state.baseSpeed;
+            state.sectorIndex = 0;
+            state.combo = 1;
+            state.comboTimer = 0;
+            state.overdrive = 25;
+            state.overdriveActive = false;
+            state.overdriveTimer = 0;
+            state.hitStop = 0;
+            state.shake = 0;
+            state.nextSpawnZ = 650;
+
+            runner.lane = 0;
+            runner.x = 0;
+            runner.y = 0;
+            runner.vy = 0;
+            runner.isJumping = false;
+            runner.isSliding = false;
+            runner.slideTimer = 0;
+            runner.tilt = 0;
+            runner.trail = [];
+
+            obstacles = [];
+            orbs = [];
+            particles = [];
+            popups = [];
+
+            // Pre-populate initial track patterns
+            for (let i = 0; i < 5; i++) {
+                spawnPattern(650 + i * 420);
+            }
+
+            updateHUD();
+            state.lastTime = performance.now();
+        }
+
+        function triggerGameOver(reasonText) {
+            state.mode = 'GAMEOVER';
+            state.shake = 22;
+            audio.playCrash();
+            spawnBurst(runner.x, runner.y + 20, TRACK.PLAYER_Z, '#ff0055', 36);
+
+            const finalScore = Math.floor(state.score);
+            if (finalScore > savedBest) {
+                savedBest = finalScore;
+                localStorage.setItem(STORAGE_KEYS.BEST, savedBest.toString());
+            }
+            if (state.sectorIndex + 1 > savedMaxSector) {
+                savedMaxSector = state.sectorIndex + 1;
+                localStorage.setItem(STORAGE_KEYS.SECTOR, savedMaxSector.toString());
+            }
+            localStorage.setItem(STORAGE_KEYS.ORBS, savedOrbs.toString());
+            refreshSavedStatsUI();
+
+            document.getElementById('go-reason').textContent = reasonText;
+            document.getElementById('go-score').textContent = finalScore.toLocaleString();
+            document.getElementById('go-best').textContent = savedBest.toLocaleString();
+            document.getElementById('go-dist').textContent = Math.floor(state.distance / 10) + ' m';
+            document.getElementById('go-sector').textContent = state.sectorIndex + 1;
+
+            setTimeout(() => {
+                screenGameover.classList.remove('hidden');
+            }, 320);
+        }
+
+        /**
+         * Dynamic Pattern Generator: Escalates complexity based on Sector & Distance
+         * Obstacle Types:
+         * - 'LOW': Laser Hurdle (Jump over)
+         * - 'HIGH': Overhead Plasma Gate (Slide under)
+         * - 'FULL': Tall Cyber Pylon (Switch lane)
+         * - 'SHIFTER': Lane-switching Saw Drone (Telegraphed arrow!)
+         * - 'BOOST': Speed/Score Pad on floor
+         */
+        function spawnPattern(zPos) {
+            const tier = state.sectorIndex;
+            const lanes = [-1, 0, 1];
+            // Shuffle lanes
+            for (let i = lanes.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+            }
+
+            const roll = Math.random();
+
+            if (roll < 0.25) {
+                // Pattern A: Two Full Walls + One Action Lane (Jump or Slide)
+                const openLane = lanes[0];
+                const actionType = Math.random() > 0.5 ? 'LOW' : 'HIGH';
+                obstacles.push(createObstacle(lanes[1], zPos, 'FULL'));
+                obstacles.push(createObstacle(lanes[2], zPos, 'FULL'));
+                obstacles.push(createObstacle(openLane, zPos, actionType));
+                spawnOrbLine(openLane, zPos - 80, 4, actionType === 'LOW' ? 55 : 10);
+            } else if (roll < 0.50) {
+                // Pattern B: Staggered Parkour Combo (Jump then immediate Slide in same or adjacent lane!)
+                const laneA = lanes[0];
+                const laneB = lanes[1];
+                obstacles.push(createObstacle(laneA, zPos, 'LOW'));
+                obstacles.push(createObstacle(laneB, zPos, 'FULL'));
+                obstacles.push(createObstacle(laneA, zPos + 210, 'HIGH'));
+                spawnOrbLine(laneA, zPos, 3, 55);
+                spawnOrbLine(laneA, zPos + 210, 3, 10);
+            } else if (roll < 0.72 && tier >= 1) {
+                // Pattern C: Shifting Drone (Switches lane when player gets close!)
+                const startLane = lanes[0];
+                const targetLane = lanes[1];
+                const shifter = createObstacle(startLane, zPos, 'SHIFTER');
+                shifter.targetLane = targetLane;
+                shifter.shifted = false;
+                obstacles.push(shifter);
+                obstacles.push(createObstacle(lanes[2], zPos, 'LOW'));
+                spawnOrbLine(lanes[2], zPos, 4, 55);
+            } else if (roll < 0.88) {
+                // Pattern D: Triple Threat (Each lane requires a different move!)
+                obstacles.push(createObstacle(lanes[0], zPos, 'LOW'));
+                obstacles.push(createObstacle(lanes[1], zPos, 'HIGH'));
+                obstacles.push(createObstacle(lanes[2], zPos, 'FULL'));
+                spawnOrbLine(lanes[0], zPos, 3, 55);
+            } else {
+                // Pattern E: Turbo Boost Pad + Orb Arc
+                obstacles.push(createObstacle(lanes[0], zPos, 'BOOST'));
+                obstacles.push(createObstacle(lanes[1], zPos, 'FULL'));
+                spawnOrbLine(lanes[0], zPos + 40, 5, 18);
+            }
+        }
+
+        function createObstacle(lane, z, type) {
+            return {
+                lane,
+                x: lane * TRACK.LANE_WIDTH,
+                z,
+                type,
+                nearMissed: false,
+                targetLane: lane,
+                shifted: false
+            };
+        }
+
+        function spawnOrbLine(lane, startZ, count, heightY = 18) {
+            for (let i = 0; i < count; i++) {
+                orbs.push({
+                    lane,
+                    x: lane * TRACK.LANE_WIDTH,
+                    y: heightY,
+                    z: startZ + i * 52,
+                    collected: false
+                });
+            }
+        }
+
+        function spawnBurst(x, y, z, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y, z,
+                    vx: (Math.random() - 0.5) * 420,
+                    vy: Math.random() * 340 + 60,
+                    vz: (Math.random() - 0.5) * 320,
+                    life: 1.0,
+                    decay: 1.8 + Math.random() * 1.2,
+                    size: 3 + Math.random() * 4,
+                    color
+                });
+            }
+        }
+
+        function addPopup(text, color = '#00f3ff', size = 16) {
+            popups.push({
+                text,
+                color,
+                size,
+                yOffset: 0,
+                life: 1.0
+            });
+        }
+
+        // ==========================================
+        // 7. MAIN SIMULATION UPDATE LOOP
+        // ==========================================
+        function update(dt) {
+            if (state.mode !== 'PLAYING') return;
+
+            // Hit-Stop freeze frames for juicy impacts
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+                return;
+            }
+
+            // Progressive Speed Escalation (Gets harder continuously!)
+            const speedMultiplier = state.overdriveActive ? 1.38 : 1.0;
+            state.baseSpeed = Math.min(state.maxSpeed, state.baseSpeed + 14.5 * dt);
+            state.speed = state.baseSpeed * speedMultiplier;
+
+            // Sector Progression every 450 meters
+            const distMeters = state.distance / 10;
+            const newSector = Math.min(SECTORS.length - 1, Math.floor(distMeters / 450));
+            if (newSector > state.sectorIndex) {
+                state.sectorIndex = newSector;
+                state.shake = 10;
+                addPopup(`🚀 ${SECTORS[newSector].name}`, SECTORS[newSector].primary, 19);
+            }
+
+            // Advance Distance & Score
+            const dz = state.speed * dt;
+            state.distance += dz;
+            state.score += (dz * 0.08) * state.combo * (state.overdriveActive ? 2 : 1);
+            state.gridScroll = (state.gridScroll + dz) % 100;
+
+            // Audio Pulse
+            const speedRatio = (state.baseSpeed - 820) / (state.maxSpeed - 820);
+            audio.updatePulse(dt, speedRatio);
+
+            // Screen Shake Decay
+            if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 55);
+
+            // Combo Timer Decay
+            if (state.combo > 1) {
+                state.comboTimer -= dt;
+                if (state.comboTimer <= 0) state.combo = 1;
+            }
+
+            // Overdrive Active Countdown
+            if (state.overdriveActive) {
+                state.overdriveTimer -= dt;
+                state.overdrive = Math.max(0, (state.overdriveTimer / 6.5) * 100);
+                if (state.overdriveTimer <= 0) {
+                    state.overdriveActive = false;
+                    state.overdrive = 0;
+                    addPopup('OVERDRIVE ENDED', '#94a3b8', 14);
+                }
+            }
+
+            // Runner Horizontal Spring Physics
+            const targetX = runner.lane * TRACK.LANE_WIDTH;
+            runner.x += (targetX - runner.x) * Math.min(1, dt * 18);
+            runner.tilt *= Math.pow(0.04, dt);
+
+            // Runner Vertical Jump & Fast-Fall Gravity
+            if (runner.isJumping) {
+                const wasHigh = runner.y > 40 && runner.vy < -900; // Fast-fall slam check
+                runner.y += runner.vy * dt;
+                runner.vy -= 2150 * dt;
+
+                if (runner.y <= 0) {
+                    runner.y = 0;
+                    runner.vy = 0;
+                    runner.isJumping = false;
+
+                    // Shockwave Slam destroys nearby obstacles on landing!
+                    if (wasHigh) {
+                        state.shake = 14;
+                        audio.playSmash();
+                        spawnBurst(runner.x, 8, TRACK.PLAYER_Z, '#00f3ff', 22);
+                        let smashedAny = false;
+                        for (let i = obstacles.length - 1; i >= 0; i--) {
+                            const o = obstacles[i];
+                            if (o.type !== 'BOOST' && Math.abs(o.z - TRACK.PLAYER_Z) < 180 && Math.abs(o.x - runner.x) < 130) {
+                                spawnBurst(o.x, 30, o.z, '#ff007f', 18);
+                                obstacles.splice(i, 1);
+                                state.score += 150 * state.combo;
+                                smashedAny = true;
+                            }
+                        }
+                        if (smashedAny) addPopup('💥 SLAM SMASH! +150', '#00f3ff', 17);
+                    }
+                }
+            }
+
+            // Slide Timer
+            if (runner.isSliding && !runner.isJumping) {
+                runner.slideTimer -= dt;
+                if (runner.slideTimer <= 0) runner.isSliding = false;
+            }
+
+            // Running Cycle & Motion Trail
+            runner.runCycle += dt * (state.speed * 0.022);
+            runner.trail.push({ x: runner.x, y: runner.y, isSliding: runner.isSliding, life: 1 });
+            if (runner.trail.length > 9) runner.trail.shift();
+            runner.trail.forEach(t => t.life -= dt * 5.5);
+
+            // Spawn New Track Patterns Ahead
+            state.nextSpawnZ -= dz;
+            if (state.nextSpawnZ <= TRACK.SPAWN_Z) {
+                const spacing = Math.max(330, 460 - speedRatio * 110);
+                spawnPattern(TRACK.SPAWN_Z);
+                state.nextSpawnZ += spacing;
+            }
+
+            // Update Orbs & Magnetic Pull
+            for (let i = orbs.length - 1; i >= 0; i--) {
+                const orb = orbs[i];
+                orb.z -= dz;
+
+                // Magnet pull during Overdrive or close proximity
+                const magnetRange = state.overdriveActive ? 360 : 85;
+                const distToRunner = Math.hypot(orb.x - runner.x, orb.z - TRACK.PLAYER_Z);
+                if (distToRunner < magnetRange) {
+                    orb.x += (runner.x - orb.x) * Math.min(1, dt * 14);
+                    orb.y += ((runner.y + 24) - orb.y) * Math.min(1, dt * 14);
+                }
+
+                // Collection Check
+                if (Math.abs(orb.z - TRACK.PLAYER_Z) < 42 && Math.abs(orb.x - runner.x) < 48 && Math.abs(orb.y - (runner.y + 24)) < 52) {
+                    savedOrbs++;
+                    state.combo = Math.min(10, state.combo + 1);
+                    state.comboTimer = 2.6;
+                    state.score += 25 * state.combo;
+                    if (!state.overdriveActive) {
+                        state.overdrive = Math.min(100, state.overdrive + 4.5);
+                    }
+                    audio.playOrb(state.combo);
+                    spawnBurst(orb.x, orb.y, orb.z, '#ffee00', 6);
+                    orbs.splice(i, 1);
+                    continue;
+                }
+
+                if (orb.z < TRACK.CAMERA_Z) orbs.splice(i, 1);
+            }
+
+            // Update Obstacles & Collision Detection
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.z -= dz;
+
+                // Shifter Drone Behavior: switches lane at Z = 680 with visual warning
+                if (obs.type === 'SHIFTER') {
+                    if (!obs.shifted && obs.z < 720) {
+                        obs.shifted = true;
+                        obs.lane = obs.targetLane;
+                    }
+                    const destX = obs.lane * TRACK.LANE_WIDTH;
+                    obs.x += (destX - obs.x) * Math.min(1, dt * 11);
+                }
+
+                // Collision Window around Player Z
+                const zDiff = obs.z - TRACK.PLAYER_Z;
+                if (Math.abs(zDiff) < 34) {
+                    const xDiff = Math.abs(obs.x - runner.x);
+
+                    if (obs.type === 'BOOST') {
+                        if (xDiff < 52 && runner.y < 30) {
+                            state.score += 200 * state.combo;
+                            state.overdrive = Math.min(100, state.overdrive + 18);
+                            state.baseSpeed = Math.min(state.maxSpeed, state.baseSpeed + 35);
+                            audio.playOverdrive();
+                            addPopup('⚡ TURBO BOOST! +200', '#00f3ff', 16);
+                            obstacles.splice(i, 1);
+                            continue;
+                        }
+                    } else if (xDiff < 44) {
+                        // In the same lane! Check if dodged via Jump or Slide
+                        let hit = false;
+                        if (obs.type === 'LOW') {
+                            if (runner.y < 44) hit = true;
+                        } else if (obs.type === 'HIGH') {
+                            if (!runner.isSliding || runner.y > 26) hit = true;
+                        } else {
+                            // FULL or SHIFTER
+                            hit = true;
+                        }
+
+                        if (hit) {
+                            if (state.overdriveActive) {
+                                // Smash right through obstacle in Overdrive!
+                                state.hitStop = 0.035;
+                                state.shake = 14;
+                                state.score += 250 * state.combo;
+                                audio.playSmash();
+                                spawnBurst(obs.x, 35, obs.z, '#ff007f', 22);
+                                addPopup('🔥 OBLITERATED! +250', '#ffee00', 17);
+                                obstacles.splice(i, 1);
+                                continue;
+                            } else {
+                                const reasonMap = {
+                                    'LOW': 'กระโดดไม่พ้นเลเซอร์เตี้ย! (ปัดขึ้นเพื่อกระโดด)',
+                                    'HIGH': 'ชนคานพลาสม่าด้านบน! (ปัดลงเพื่อสไลด์)',
+                                    'FULL': 'ชนเสาพลังงาน! (ปัดซ้าย/ขวาเพื่อหลบ)',
+                                    'SHIFTER': 'โดนโดรนดักทาง! (สังเกตลูกศรเตือนแล้วหลบ)'
+                                };
+                                triggerGameOver(reasonMap[obs.type] || 'ชนสิ่งกีดขวาง!');
+                                return;
+                            }
+                        } else if (!obs.nearMissed) {
+                            // Successfully jumped over or slid under!
+                            obs.nearMissed = true;
+                            state.combo = Math.min(10, state.combo + 1);
+                            state.comboTimer = 2.8;
+                            state.score += 75 * state.combo;
+                            if (!state.overdriveActive) state.overdrive = Math.min(100, state.overdrive + 7);
+                            audio.playNearMiss();
+                            addPopup(`CLEAN DODGE! +${75 * state.combo}`, '#39ff14', 14);
+                        }
+                    } else if (xDiff < 125 && !obs.nearMissed && zDiff < 0) {
+                        // Close lane-switch Near Miss!
+                        obs.nearMissed = true;
+                        state.score += 50 * state.combo;
+                        if (!state.overdriveActive) state.overdrive = Math.min(100, state.overdrive + 5);
+                        audio.playNearMiss();
+                        addPopup(`NEAR MISS! +${50 * state.combo}`, '#00f3ff', 13);
+                    }
+                }
+
+                if (obs.z < TRACK.CAMERA_Z) obstacles.splice(i, 1);
+            }
+
+            // Update 3D Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.z += p.vz * dt;
+                p.vy -= 800 * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update Floating Popups
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const pop = popups[i];
+                pop.yOffset -= 48 * dt;
+                pop.life -= dt * 1.25;
+                if (pop.life <= 0) popups.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // ==========================================
+        // 8. HUD SYNC
+        // ==========================================
+        function updateHUD() {
+            const sector = getCurrentSector();
+            const sectorEl = document.getElementById('hud-sector');
+            sectorEl.textContent = sector.name;
+            sectorEl.style.color = sector.primary;
+            sectorEl.style.borderColor = sector.primary;
+
+            document.getElementById('hud-score').textContent = Math.floor(state.score).toLocaleString();
+            document.getElementById('hud-dist').textContent = Math.floor(state.distance / 10) + ' m';
+
+            const comboEl = document.getElementById('hud-combo');
+            comboEl.textContent = `x${state.combo}`;
+            comboEl.style.transform = state.combo > 1 ? 'scale(1.08)' : 'scale(1)';
+
+            const odPct = Math.round(state.overdrive);
+            document.getElementById('od-fill').style.width = `${odPct}%`;
+            document.getElementById('od-pct').textContent = state.overdriveActive ? 'ACTIVE!' : `${odPct}%`;
+
+            const odBox = document.getElementById('od-box');
+            const odLabel = document.getElementById('od-label');
+            if (state.overdriveActive) {
+                odBox.classList.add('active');
+                odBox.classList.remove('ready');
+                odLabel.textContent = '🔥 OVERDRIVE INVINCIBLE';
+            } else if (odPct >= 100) {
+                odBox.classList.add('ready');
+                odBox.classList.remove('active');
+                odLabel.textContent = '⚡ TAP HERE OR DOUBLE-TAP!';
+            } else {
+                odBox.classList.remove('ready', 'active');
+                odLabel.textContent = '⚡ HYPER OVERDRIVE';
+            }
+        }
+
+        // ==========================================
+        // 9. 3D PERSPECTIVE RENDERER (60FPS NEON)
+        // ==========================================
+        function render() {
+            const sector = getCurrentSector();
+            const horizonY = state.height * 0.34;
+
+            ctx.save();
+
+            // Camera Shake
+            if (state.shake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+            }
+
+            // Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, '#03040b');
+            skyGrad.addColorStop(1, sector.fog);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, state.width, horizonY);
+
+            // Retro Neon Horizon Sun
+            const sunY = horizonY - 12;
+            const sunR = Math.min(state.width * 0.22, 95);
+            const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR * 0.5);
+            sunGrad.addColorStop(0, sector.secondary);
+            sunGrad.addColorStop(1, sector.primary);
+            ctx.fillStyle = sunGrad;
+            ctx.beginPath();
+            ctx.arc(state.width * 0.5, sunY, sunR, Math.PI, 0);
+            ctx.fill();
+
+            // Cyber Skyline Silhouette
+            ctx.fillStyle = '#070917';
+            for (const b of skyline) {
+                ctx.fillRect(b.x, horizonY - b.h, b.w + 1, b.h);
+                if (b.lit) {
+                    ctx.fillStyle = sector.primary;
+                    ctx.globalAlpha = 0.25;
+                    ctx.fillRect(b.x + 4, horizonY - b.h + 8, 3, b.h - 14);
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = '#070917';
+                }
+            }
+
+            // Ground Plane
+            const groundGrad = ctx.createLinearGradient(0, horizonY, 0, state.height);
+            groundGrad.addColorStop(0, sector.fog);
+            groundGrad.addColorStop(1, '#04050e');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, horizonY, state.width, state.height - horizonY);
+
+            // 3D Highway Surface & Glowing Lane Dividers
+            const halfRoad = TRACK.LANE_WIDTH * 1.65;
+            const farLeft = project3D(-halfRoad, 0, TRACK.SPAWN_Z);
+            const farRight = project3D(halfRoad, 0, TRACK.SPAWN_Z);
+            const nearLeft = project3D(-halfRoad, 0, TRACK.CAMERA_Z + 20);
+            const nearRight = project3D(halfRoad, 0, TRACK.CAMERA_Z + 20);
+
+            ctx.fillStyle = 'rgba(8, 12, 28, 0.92)';
+            ctx.beginPath();
+            ctx.moveTo(farLeft.x, farLeft.y);
+            ctx.lineTo(farRight.x, farRight.y);
+            ctx.lineTo(nearRight.x, nearRight.y);
+            ctx.lineTo(nearLeft.x, nearLeft.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // Scrolling Horizontal Grid Lines on Track
+            ctx.strokeStyle = sector.primary;
+            ctx.lineWidth = 1.2;
+            for (let z = 100 - state.gridScroll; z < TRACK.SPAWN_Z; z += 100) {
+                if (z < 10) continue;
+                const pL = project3D(-halfRoad, 0, z);
+                const pR = project3D(halfRoad, 0, z);
+                const alpha = Math.max(0.04, 1 - z / TRACK.SPAWN_Z) * 0.45;
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                ctx.moveTo(pL.x, pL.y);
+                ctx.lineTo(pR.x, pR.y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            // Perspective Longitudinal Lane Lines (-1.5, -0.5, +0.5, +1.5)
+            [-1.65, -0.55, 0.55, 1.65].forEach((mult, idx) => {
+                const wx = mult * TRACK.LANE_WIDTH;
+                const pFar = project3D(wx, 0, TRACK.SPAWN_Z);
+                const pNear = project3D(wx, 0, TRACK.CAMERA_Z + 20);
+                ctx.strokeStyle = (idx === 0 || idx === 3) ? sector.secondary : sector.primary;
+                ctx.lineWidth = (idx === 0 || idx === 3) ? 3 : 1.5;
+                ctx.globalAlpha = (idx === 0 || idx === 3) ? 0.85 : 0.45;
+                ctx.beginPath();
+                ctx.moveTo(pFar.x, pFar.y);
+                ctx.lineTo(pNear.x, pNear.y);
+                ctx.stroke();
+            });
+            ctx.globalAlpha = 1;
+
+            // Painter's Algorithm: Sort Obstacles & Orbs Back-to-Front by Z
+            const renderList = [];
+            for (const o of obstacles) renderList.push({ kind: 'OBS', z: o.z, data: o });
+            for (const orb of orbs) renderList.push({ kind: 'ORB', z: orb.z, data: orb });
+            renderList.sort((a, b) => b.z - a.z);
+
+            for (const item of renderList) {
+                if (item.kind === 'ORB') {
+                    drawOrb(item.data);
+                } else {
+                    drawObstacle(item.data, sector);
+                }
+            }
+
+            // Draw Player Runner (if alive)
+            if (state.mode !== 'GAMEOVER') {
+                drawRunner(sector);
+            }
+
+            // Draw 3D Particles
+            for (const pt of particles) {
+                const p = project3D(pt.x, pt.y, pt.z);
+                if (p.scale <= 0) continue;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.shadowColor = pt.color;
+                ctx.shadowBlur = 10;
+                const sz = pt.size * p.scale * 2.5;
+                ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+                ctx.restore();
+            }
+
+            // Speed Lines Effect at High Velocity / Overdrive
+            if (state.mode === 'PLAYING' && (state.baseSpeed > 1250 || state.overdriveActive)) {
+                const intensity = state.overdriveActive ? 1 : (state.baseSpeed - 1250) / 1100;
+                ctx.strokeStyle = state.overdriveActive ? '#ffee00' : '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.globalAlpha = intensity * 0.25;
+                for (let i = 0; i < 10; i++) {
+                    const angle = (i / 10) * Math.PI * 2 + (performance.now() * 0.004);
+                    const r1 = state.width * 0.35;
+                    const r2 = state.width * 0.65;
+                    ctx.beginPath();
+                    ctx.moveTo(state.width * 0.5 + Math.cos(angle) * r1, state.height * 0.45 + Math.sin(angle) * r1);
+                    ctx.lineTo(state.width * 0.5 + Math.cos(angle) * r2, state.height * 0.45 + Math.sin(angle) * r2);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            // Floating Combat / Score Popups
+            const runnerProj = project3D(runner.x, runner.y + 75, TRACK.PLAYER_Z);
+            for (const pop of popups) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pop.life);
+                ctx.font = `900 ${pop.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+                ctx.fillStyle = pop.color;
+                ctx.textAlign = 'center';
+                ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                ctx.shadowBlur = 8;
+                ctx.fillText(pop.text, runnerProj.x, runnerProj.y + pop.yOffset);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawOrb(orb) {
+            const p = project3D(orb.x, orb.y, orb.z);
+            const shadow = project3D(orb.x, 0, orb.z);
+            const r = Math.max(3, 14 * p.scale);
+
+            // Ground reflection
+            ctx.fillStyle = 'rgba(255, 238, 0, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(shadow.x, shadow.y, r * 0.9, r * 0.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glowing Cyber Shard
+            ctx.save();
+            ctx.fillStyle = '#ffee00';
+            ctx.shadowColor = '#ffee00';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - r * 1.3);
+            ctx.lineTo(p.x + r, p.y);
+            ctx.lineTo(p.x, p.y + r * 1.3);
+            ctx.lineTo(p.x - r, p.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawObstacle(obs, sector) {
+            const halfW = 44;
+            const fade = Math.min(1, (TRACK.SPAWN_Z - obs.z) / 350);
+            ctx.save();
+            ctx.globalAlpha = fade;
+
+            if (obs.type === 'BOOST') {
+                const p1 = project3D(obs.x - halfW, 1, obs.z + 35);
+                const p2 = project3D(obs.x + halfW, 1, obs.z + 35);
+                const p3 = project3D(obs.x + halfW, 1, obs.z - 35);
+                const p4 = project3D(obs.x - halfW, 1, obs.z - 35);
+
+                ctx.fillStyle = 'rgba(0, 243, 255, 0.35)';
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.lineTo(p3.x, p3.y);
+                ctx.lineTo(p4.x, p4.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (obs.type === 'LOW') {
+                // Low Laser Hurdle (Jump Over)
+                const bL = project3D(obs.x - halfW, 0, obs.z);
+                const bR = project3D(obs.x + halfW, 0, obs.z);
+                const tL = project3D(obs.x - halfW, 38, obs.z);
+                const tR = project3D(obs.x + halfW, 38, obs.z);
+
+                ctx.fillStyle = 'rgba(255, 0, 85, 0.35)';
+                ctx.strokeStyle = '#ff0055';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#ff0055';
+                ctx.shadowBlur = 14;
+
+                ctx.beginPath();
+                ctx.moveTo(bL.x, bL.y);
+                ctx.lineTo(tL.x, tL.y);
+                ctx.lineTo(tR.x, tR.y);
+                ctx.lineTo(bR.x, bR.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Bright top laser bar
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(tL.x, tL.y);
+                ctx.lineTo(tR.x, tR.y);
+                ctx.stroke();
+            } else if (obs.type === 'HIGH') {
+                // Overhead Plasma Gate (Slide Under)
+                const legBL = project3D(obs.x - halfW, 0, obs.z);
+                const legBR = project3D(obs.x + halfW, 0, obs.z);
+                const gateBL = project3D(obs.x - halfW, 42, obs.z);
+                const gateBR = project3D(obs.x + halfW, 42, obs.z);
+                const gateTL = project3D(obs.x - halfW, 115, obs.z);
+                const gateTR = project3D(obs.x + halfW, 115, obs.z);
+
+                // Side support pillars
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(legBL.x, legBL.y);
+                ctx.lineTo(gateTL.x, gateTL.y);
+                ctx.moveTo(legBR.x, legBR.y);
+                ctx.lineTo(gateTR.x, gateTR.y);
+                ctx.stroke();
+
+                // Overhead plasma block
+                ctx.fillStyle = 'rgba(0, 243, 255, 0.38)';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 16;
+                ctx.beginPath();
+                ctx.moveTo(gateBL.x, gateBL.y);
+                ctx.lineTo(gateTL.x, gateTL.y);
+                ctx.lineTo(gateTR.x, gateTR.y);
+                ctx.lineTo(gateBR.x, gateBR.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (obs.type === 'FULL') {
+                // Full-Height Cyber Pylon (Must Switch Lane)
+                const bL = project3D(obs.x - halfW * 0.85, 0, obs.z);
+                const bR = project3D(obs.x + halfW * 0.85, 0, obs.z);
+                const tL = project3D(obs.x - halfW * 0.85, 115, obs.z);
+                const tR = project3D(obs.x + halfW * 0.85, 115, obs.z);
+
+                ctx.fillStyle = 'rgba(181, 23, 158, 0.55)';
+                ctx.strokeStyle = '#ff007f';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#ff007f';
+                ctx.shadowBlur = 16;
+
+                ctx.beginPath();
+                ctx.moveTo(bL.x, bL.y);
+                ctx.lineTo(tL.x, tL.y);
+                ctx.lineTo(tR.x, tR.y);
+                ctx.lineTo(bR.x, bR.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Hazard X mark
+                ctx.beginPath();
+                ctx.moveTo(bL.x, bL.y);
+                ctx.lineTo(tR.x, tR.y);
+                ctx.moveTo(bR.x, bR.y);
+                ctx.lineTo(tL.x, tL.y);
+                ctx.stroke();
+            } else if (obs.type === 'SHIFTER') {
+                // Shifting Saw-Drone with Telegraph Arrow
+                const center = project3D(obs.x, 45, obs.z);
+                const r = Math.max(8, 34 * center.scale);
+
+                ctx.fillStyle = '#1a0814';
+                ctx.strokeStyle = '#ffee00';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#ffee00';
+                ctx.shadowBlur = 18;
+
+                ctx.beginPath();
+                ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Telegraph shift direction indicator before it moves
+                if (!obs.shifted && obs.z < 1200) {
+                    const dir = obs.targetLane - obs.lane;
+                    ctx.fillStyle = '#ffee00';
+                    ctx.font = `900 ${Math.max(12, Math.round(24 * center.scale))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(dir > 0 ? '>>>' : '<<<', center.x, center.y - r * 1.3);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function drawRunner(sector) {
+            const pGround = project3D(runner.x, 0, TRACK.PLAYER_Z);
+            const pBody = project3D(runner.x, runner.y, TRACK.PLAYER_Z);
+            const s = pBody.scale;
+
+            // Ground Drop Shadow (scales with jump height)
+            const shadowScale = Math.max(0.35, 1 - runner.y / 220);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(pGround.x, pGround.y, 28 * pGround.scale * shadowScale, 10 * pGround.scale * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Motion Trail Afterimages
+            for (const t of runner.trail) {
+                if (t.life <= 0) continue;
+                const tp = project3D(t.x, t.y, TRACK.PLAYER_Z + 12);
+                ctx.fillStyle = state.overdriveActive
+                    ? `rgba(255, 238, 0, ${t.life * 0.35})`
+                    : `rgba(0, 243, 255, ${t.life * 0.28})`;
+                const h = (t.isSliding ? 32 : 68) * tp.scale;
+                ctx.beginPath();
+                ctx.roundRect(tp.x - 16 * tp.scale, tp.y - h, 32 * tp.scale, h, 8);
+                ctx.fill();
+            }
+
+            // Cyber Runner Avatar
+            ctx.save();
+            ctx.translate(pBody.x, pBody.y);
+            ctx.rotate(runner.tilt);
+
+            const bodyColor = state.overdriveActive ? '#ffee00' : '#00f3ff';
+            const accentColor = state.overdriveActive ? '#ff0055' : '#ff007f';
+
+            // Overdrive Aura Shield
+            if (state.overdriveActive) {
+                ctx.beginPath();
+                ctx.arc(0, -35 * s, 52 * s, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ffee00';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#ffee00';
+                ctx.shadowBlur = 22;
+                ctx.stroke();
+            }
+
+            const bodyHeight = (runner.isSliding ? 34 : 72) * s;
+            const bodyWidth = (runner.isSliding ? 42 : 32) * s;
+            const bob = runner.isJumping || runner.isSliding ? 0 : Math.abs(Math.sin(runner.runCycle)) * 6 * s;
+
+            ctx.fillStyle = '#090d22';
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = 3;
+            ctx.shadowColor = bodyColor;
+            ctx.shadowBlur = 18;
+
+            // Torso / Exo-Suit
+            ctx.beginPath();
+            ctx.roundRect(-bodyWidth * 0.5, -bodyHeight - bob, bodyWidth, bodyHeight * 0.72, 8 * s);
+            ctx.fill();
+            ctx.stroke();
+
+            // Glowing Cyber Visor / Core
+            ctx.fillStyle = accentColor;
+            ctx.shadowColor = accentColor;
+            ctx.beginPath();
+            ctx.roundRect(-bodyWidth * 0.32, -bodyHeight * 0.85 - bob, bodyWidth * 0.64, bodyHeight * 0.22, 4 * s);
+            ctx.fill();
+
+            // Animated Cyber Legs / Thrusters
+            if (!runner.isSliding) {
+                const stride = Math.sin(runner.runCycle) * 10 * s;
+                ctx.strokeStyle = bodyColor;
+                ctx.lineWidth = 4 * s;
+                ctx.beginPath();
+                ctx.moveTo(-8 * s, -bodyHeight * 0.28 - bob);
+                ctx.lineTo(-10 * s, -Math.max(0, stride));
+                ctx.moveTo(8 * s, -bodyHeight * 0.28 - bob);
+                ctx.lineTo(10 * s, -Math.max(0, -stride));
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 10. ANIMATION LOOP START
+        // ==========================================
+        function mainLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+            state.lastTime = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = () => {
+            resizeCanvas();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
